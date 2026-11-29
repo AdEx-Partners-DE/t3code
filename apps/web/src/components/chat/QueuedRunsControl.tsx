@@ -54,7 +54,6 @@ import {
 import { Button, InlineButton } from "../ui/button";
 import { toastManager } from "../ui/toast";
 import { m } from "../../i18n/messages";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { GuestMessageName } from "./guestMessageStyle";
@@ -416,29 +415,27 @@ export function QueuedRunsControl({
           {/* The pause of all queues is lifted where it is shown for all threads, in the
               sidebar, not from inside one thread. */}
           {allQueuesPaused ? null : (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    onClick={() =>
-                      void (queueHeld ? resumeQueue : holdQueue)({
-                        environmentId: props.environmentId,
-                        input: { threadId: props.threadId },
-                      })
-                    }
-                  />
-                }
-              >
-                {queueHeld ? gt("Resume queue") : gt("Pause queue")}
-              </TooltipTrigger>
-              <TooltipPopup>
-                {queueHeld
+            <SharedTooltipTrigger
+              label={
+                queueHeld
                   ? gt("Start the queued messages again")
-                  : gt("Let the current run finish and hold the rest")}
-              </TooltipPopup>
-            </Tooltip>
+                  : gt("Let the current run finish and hold the rest")
+              }
+              render={
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() =>
+                    void (queueHeld ? resumeQueue : holdQueue)({
+                      environmentId: props.environmentId,
+                      input: { threadId: props.threadId },
+                    })
+                  }
+                />
+              }
+            >
+              {queueHeld ? gt("Resume queue") : gt("Pause queue")}
+            </SharedTooltipTrigger>
           )}
           {canMergeQueuedMessages(queued) && props.editingRunId === null ? (
             <Button
@@ -567,42 +564,42 @@ export function QueuedRunsControl({
                   </>
                 ) : (
                   <>
-                    <Tooltip>
-                      {/* The span keeps the tooltip, and its reason, on a disabled button. */}
-                      <TooltipTrigger render={<span className="flex shrink-0" />}>
-                        <Button
-                          size="icon-xs"
-                          variant="ghost-muted"
-                          aria-label={gt("Edit queued message")}
-                          disabled={
-                            item.runId === null ||
-                            !item.editable ||
-                            busyRunId !== null ||
-                            props.editBlockedReason !== null
+                    {/* The span keeps the tooltip, and its reason, on a disabled button. */}
+                    <SharedTooltipTrigger
+                      render={<span className="flex shrink-0" />}
+                      label={
+                        props.editBlockedReason ??
+                        (item.serverIndex === queued.length - 1 && props.editShortcutLabel
+                          ? gt("Edit in the composer ({shortcut})", {
+                              shortcut: props.editShortcutLabel,
+                            })
+                          : gt("Edit in the composer"))
+                      }
+                    >
+                      <Button
+                        size="icon-xs"
+                        variant="ghost-muted"
+                        aria-label={gt("Edit queued message")}
+                        disabled={
+                          item.runId === null ||
+                          !item.editable ||
+                          busyRunId !== null ||
+                          props.editBlockedReason !== null
+                        }
+                        onClick={() => {
+                          if (item.runId !== null && item.messageId !== null) {
+                            props.onEditQueuedRun({
+                              runId: item.runId,
+                              messageId: item.messageId,
+                              text: item.text,
+                              attachments: item.attachments,
+                            });
                           }
-                          onClick={() => {
-                            if (item.runId !== null && item.messageId !== null) {
-                              props.onEditQueuedRun({
-                                runId: item.runId,
-                                messageId: item.messageId,
-                                text: item.text,
-                                attachments: item.attachments,
-                              });
-                            }
-                          }}
-                        >
-                          <PencilIcon />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipPopup>
-                        {props.editBlockedReason ??
-                          (item.serverIndex === queued.length - 1 && props.editShortcutLabel
-                            ? gt("Edit in the composer ({shortcut})", {
-                                shortcut: props.editShortcutLabel,
-                              })
-                            : gt("Edit in the composer"))}
-                      </TooltipPopup>
-                    </Tooltip>
+                        }}
+                      >
+                        <PencilIcon />
+                      </Button>
+                    </SharedTooltipTrigger>
                     <SharedTooltipTrigger
                       render={
                         <Button
