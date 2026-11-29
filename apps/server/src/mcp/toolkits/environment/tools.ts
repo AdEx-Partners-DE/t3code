@@ -3,12 +3,16 @@ import {
   BackgroundActivityProfileSelection,
   ExecutionEnvironmentDescriptor,
   HostPressureLevel,
+  McpServerName,
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
   OrchestrationV2RpcSchemas,
+  ProjectId,
   ProviderInstanceId,
   ServerSettings,
+  SecretRef,
   ServerSettingsPatch,
+  TrimmedNonEmptyString,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { Tool, Toolkit } from "effect/ai";
@@ -17,6 +21,8 @@ import * as ProviderInstanceSwap from "../../../orchestration-v2/ProviderInstanc
 import * as HostResources from "../../../resourceTelemetry/HostResources.ts";
 import * as ThreadCommandExecutor from "../../../orchestration-v2/ThreadCommandExecutor.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
+import * as Project from "../../../project/ProjectService.ts";
+import * as SecretRequests from "../../../secrets/SecretRequests.ts";
 import * as Settings from "../../../serverSettings.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
@@ -115,8 +121,58 @@ const ProviderInstanceSwapTool = Tool.make("t3_provider_instance_swap", {
   }),
   success: OrchestrationV2RpcSchemas.swapProviderInstance.output,
 }).annotate(Tool.Destructive, true);
+// A secret is never a plain value: settings.json holds plain values as written.
+const McpValueRead = Schema.Union([Schema.String, Schema.Struct({ stored: Schema.Boolean })]);
+const McpValueWrite = Schema.Union([
+  Schema.String,
+  Schema.Struct({ secretRef: SecretRef, prefix: Schema.optionalKey(Schema.String) }),
+  Schema.Struct({ stored: Schema.Literal(true) }),
+]);
+const mcpServerFields = <Value extends Schema.Top>(value: Value) =>
+  Schema.Struct({
+    enabled: Schema.optionalKey(Schema.Boolean),
+    command: Schema.optionalKey(TrimmedNonEmptyString),
+    args: Schema.optionalKey(Schema.Array(Schema.String)),
+    env: Schema.optionalKey(Schema.Record(TrimmedNonEmptyString, value)),
+    url: Schema.optionalKey(TrimmedNonEmptyString),
+    headers: Schema.optionalKey(Schema.Record(TrimmedNonEmptyString, value)),
+  });
+const mcpShared = {
+  ...shared,
+  dependencies: [...shared.dependencies, SecretRequests.SecretRequests, Project.ProjectService],
+};
+const McpServersReadTool = Tool.make("t3_mcp_servers_read", {
+  ...mcpShared,
+  description:
+    "List the MCP servers this environment gives agents, or with `projectId` that project's own entries. A secret shows as `{ stored }`.",
+  parameters: Schema.Struct({
+    environmentId: OrchestratorMcpEnvironmentTarget,
+    projectId: Schema.optional(ProjectId),
+  }),
+  success: Schema.Struct({
+    servers: Schema.Record(McpServerName, mcpServerFields(McpValueRead)),
+  }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
+const McpServerUpdateTool = Tool.make("t3_mcp_server_update", {
+  ...mcpShared,
+  description:
+    "Add, replace or remove (`server: null`) an MCP server this environment gives agents. Live full-access or default caller only. `command` (+ `args`, `env`) or `url` (+ `headers`). Values are saved as written, so a secret is `${ENV_VAR}`, `{ secretRef, prefix? }` from `request_secret`, or `{ stored: true }` to keep one. With `projectId`, that project only; there `{ enabled }` alone switches the environment's server.",
+  parameters: Schema.Struct({
+    environmentId: OrchestratorMcpEnvironmentTarget,
+    projectId: Schema.optional(ProjectId),
+    name: McpServerName,
+    server: Schema.NullOr(mcpServerFields(McpValueWrite)),
+  }),
+  success: Schema.Struct({
+    servers: Schema.Record(McpServerName, mcpServerFields(McpValueRead)),
+  }),
+}).annotate(Tool.Destructive, true);
 export const EnvironmentToolkit = Toolkit.make(
   EnvironmentReadTool,
   EnvironmentPreferencesTool,
   ProviderInstanceSwapTool,
+  McpServersReadTool,
+  McpServerUpdateTool,
 );

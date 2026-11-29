@@ -30,6 +30,7 @@ export function TimelineRowTimestamp({
   const m = useMessages();
   return (
     <SharedTooltipTrigger
+      holdPositionOnExit={!alwaysVisible}
       render={
         <span
           className={cn(
