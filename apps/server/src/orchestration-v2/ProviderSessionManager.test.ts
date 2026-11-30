@@ -192,6 +192,33 @@ const layerReleaseRecordedEventSink = (recorded: Deferred.Deferred<void>) =>
     }),
   ).pipe(Layer.provide(layerTestEventSink));
 
+// Holds the first stopped/error session write before it persists.
+const layerPausingReleaseStatusEventSink = (pause: {
+  readonly paused: Deferred.Deferred<void>;
+  readonly resume: Deferred.Deferred<void>;
+}) =>
+  Layer.effect(
+    EventSink.EventSinkV2,
+    Effect.gen(function* () {
+      const delegate = yield* EventSink.EventSinkV2;
+      return EventSink.EventSinkV2.of({
+        ...delegate,
+        write: (input) =>
+          Effect.gen(function* () {
+            const releaseStatus = input.events.some(
+              (event) =>
+                event.type === "provider-session.updated" &&
+                (event.payload.status === "stopped" || event.payload.status === "error"),
+            );
+            if (releaseStatus && (yield* Deferred.succeed(pause.paused, undefined))) {
+              yield* Deferred.await(pause.resume);
+            }
+            return yield* delegate.write(input);
+          }),
+      });
+    }),
+  ).pipe(Layer.provide(layerTestEventSink));
+
 const layerBeforeUnchangedWriteEventSink = (
   before: Ref.Ref<Effect.Effect<void>>,
   // One effect runs before each turn-item write, in order.
@@ -507,6 +534,7 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
     readonly scopeCloseReached?: Deferred.Deferred<void>;
     /** Completed when a session's provider process closes. */
     readonly sessionClosed?: Deferred.Deferred<void>;
+    readonly scopeCloseGate?: Deferred.Deferred<void>;
     readonly eventStreamsEnded?: Queue.Queue<ProviderSessionId>;
   } = {},
 ) {
@@ -527,11 +555,20 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
     ),
   );
   // Register after countClose to wedge teardown before its finalizer, matching a provider stream that never yields.
+  // A gate holds only the first scope close; later sessions close normally.
   const hangClose = Effect.addFinalizer(() =>
     (options.scopeCloseReached === undefined
-      ? Effect.void
+      ? Effect.succeed(true)
       : Deferred.succeed(options.scopeCloseReached, undefined)
-    ).pipe(Effect.andThen(Effect.never)),
+    ).pipe(
+      Effect.flatMap((first) =>
+        options.scopeCloseGate === undefined
+          ? Effect.never
+          : first
+            ? Deferred.await(options.scopeCloseGate)
+            : Effect.void,
+      ),
+    ),
   );
   return ProviderAdapter.ProviderAdapterV2.of({
     instanceId: ProviderInstanceId.make("codex"),
@@ -709,8 +746,13 @@ function layerTest(input: {
   readonly spawnBeforeOpen?: boolean;
   readonly scopeCloseReached?: Deferred.Deferred<void>;
   readonly sessionClosed?: Deferred.Deferred<void>;
+  readonly scopeCloseGate?: Deferred.Deferred<void>;
   readonly eventStreamsEnded?: Queue.Queue<ProviderSessionId>;
   readonly releaseRecorded?: Deferred.Deferred<void>;
+  readonly pauseReleaseStatusWrite?: {
+    readonly paused: Deferred.Deferred<void>;
+    readonly resume: Deferred.Deferred<void>;
+  };
   readonly serverSettingsLayer?: ReturnType<typeof ServerSettings.layerTest>;
   readonly instanceRegistryLayer?: Layer.Layer<ProviderInstanceRegistry.ProviderInstanceRegistry>;
   readonly projectServiceLayer?: Layer.Layer<ProjectService.ProjectService>;
@@ -730,7 +772,9 @@ function layerTest(input: {
             ? layerFailingReleaseEventSink
             : input.releaseRecorded !== undefined
               ? layerReleaseRecordedEventSink(input.releaseRecorded)
-              : layerTestEventSink;
+              : input.pauseReleaseStatusWrite !== undefined
+                ? layerPausingReleaseStatusEventSink(input.pauseReleaseStatusWrite)
+                : layerTestEventSink;
   const layerRegistry = Layer.unwrap(
     makeProviderAdapter(input.state, {
       failEventStream: input.failEventStream ?? false,
@@ -766,6 +810,7 @@ function layerTest(input: {
         ? {}
         : { scopeCloseReached: input.scopeCloseReached }),
       ...(input.sessionClosed === undefined ? {} : { sessionClosed: input.sessionClosed }),
+      ...(input.scopeCloseGate === undefined ? {} : { scopeCloseGate: input.scopeCloseGate }),
       ...(input.eventStreamsEnded === undefined
         ? {}
         : { eventStreamsEnded: input.eventStreamsEnded }),
@@ -4743,142 +4788,115 @@ it.effect("ProviderSessionManagerV2 release retries leave a replacement session 
 );
 
 it.effect(
-  "ProviderSessionManagerV2 leaves a replacement's status to it when a failed release ends",
+  "ProviderSessionManagerV2 a release status write in flight does not overwrite a replacement",
   () =>
     Effect.gen(function* () {
       const state = yield* Ref.make(emptyState);
-      const scopeCloseReached = yield* Deferred.make<void>();
-      yield* Effect.gen(function* () {
+      const pause = { paused: yield* Deferred.make<void>(), resume: yield* Deferred.make<void>() };
+      const effect = Effect.gen(function* () {
         const eventSink = yield* EventSink.EventSinkV2;
         const idAllocator = yield* IdAllocator.IdAllocatorV2;
         const manager = yield* ProviderSessionManager.ProviderSessionManagerV2;
         const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
-        const threadId = ThreadId.make("thread-provider-session-manager-failed-replacement");
+        const threadId = ThreadId.make("thread-provider-session-manager-release-write-in-flight");
         const providerSessionId = yield* idAllocator.allocate.providerSession({
           providerInstanceId: modelSelection.instanceId,
           threadId,
         });
         const now = yield* DateTime.now;
-        // The release settles this request right after recording the session.
-        const request = yield* makePendingRuntimeRequestEvents({
-          idAllocator,
-          threadId,
-          providerSessionId,
-          providerThread: makeProviderThread({ idAllocator, threadId, providerSessionId, now }),
-          now,
-        });
         yield* eventSink.write({
-          events: [
-            yield* makeThreadCreatedEvent({ idAllocator, threadId, now }),
-            ...request.events,
-          ],
+          events: [yield* makeThreadCreatedEvent({ idAllocator, threadId, now })],
         });
+        const open = manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
+        const latestStatus = projectionStore
+          .getThreadProjection(threadId)
+          .pipe(Effect.map((projection) => projection.providerSessions.at(-1)?.status));
+        yield* open;
+
+        // The old release has decided to write, and its stopped record is still persisting...
+        const closing = yield* manager.close(providerSessionId).pipe(Effect.forkChild);
+        yield* Deferred.await(pause.paused);
+        assert.isFalse(yield* manager.isLive(providerSessionId));
+
+        // ...when the same id reopens and records ready.
+        yield* open;
+        assert.isTrue(yield* manager.isLive(providerSessionId));
+        assert.equal(yield* latestStatus, "ready");
+
+        yield* Deferred.succeed(pause.resume, undefined);
+        yield* Fiber.join(closing);
+
+        assert.equal((yield* Ref.get(state)).openCount, 2);
+        assert.isTrue(yield* manager.isLive(providerSessionId));
+        assert.equal(yield* latestStatus, "ready");
+      });
+
+      yield* effect.pipe(
+        Effect.provide(layerTest({ state, idleTimeoutMs: 60_000, pauseReleaseStatusWrite: pause })),
+      );
+    }),
+);
+
+it.effect(
+  "ProviderSessionManagerV2 a late release keeps the status of a replacement that already ended",
+  () =>
+    Effect.gen(function* () {
+      const state = yield* Ref.make(emptyState);
+      const scopeCloseReached = yield* Deferred.make<void>();
+      const scopeCloseGate = yield* Deferred.make<void>();
+      const effect = Effect.gen(function* () {
+        const eventSink = yield* EventSink.EventSinkV2;
+        const idAllocator = yield* IdAllocator.IdAllocatorV2;
+        const manager = yield* ProviderSessionManager.ProviderSessionManagerV2;
+        const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
+        const threadId = ThreadId.make("thread-provider-session-manager-release-after-replacement");
+        const providerSessionId = yield* idAllocator.allocate.providerSession({
+          providerInstanceId: modelSelection.instanceId,
+          threadId,
+        });
+        const now = yield* DateTime.now;
+        yield* eventSink.write({
+          events: [yield* makeThreadCreatedEvent({ idAllocator, threadId, now })],
+        });
+        const latestStatus = projectionStore
+          .getThreadProjection(threadId)
+          .pipe(Effect.map((projection) => projection.providerSessions.at(-1)?.status));
         yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
 
-        // The runtime's events end unexpectedly, and its release stalls in scope close.
-        const events = (yield* Ref.get(state)).eventQueues.get(String(providerSessionId));
-        assert.isDefined(events);
-        yield* Queue.end(events!);
+        // The old runtime is still shutting down after it left the live map...
+        const closing = yield* manager.close(providerSessionId).pipe(Effect.forkChild);
         yield* Deferred.await(scopeCloseReached);
 
-        // Another thread on the same runtime reopens it meanwhile; then the
-        // time-boxed close lets the release write its records.
+        // ...while a replacement opens and fails, leaving the live map empty again.
         yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
-        const settled = yield* eventSink
-          .stream({
-            threadId,
-            afterSequence: yield* eventSink.latestSequence({ threadId }),
-            eventType: "runtime-request.updated",
-          })
-          .pipe(Stream.runHead, Effect.forkScoped);
-        yield* TestClock.adjust("30 seconds");
-        yield* Fiber.join(settled);
-        const status = (yield* projectionStore.getThreadProjection(threadId)).providerSessions.at(
-          -1,
-        )?.status;
+        yield* manager.release({
+          providerSessionId,
+          reason: "runtime_error",
+          detail: "replacement failed",
+        });
+        assert.isFalse(yield* manager.isLive(providerSessionId));
+        assert.equal(yield* latestStatus, "error");
 
-        // The replacement's close hangs as well; release it while the clock can move.
-        const stopping = yield* manager.shutdown.pipe(Effect.forkChild);
-        yield* TestClock.adjust("30 seconds");
-        yield* Fiber.join(stopping);
+        yield* Deferred.succeed(scopeCloseGate, undefined);
+        yield* Fiber.join(closing);
 
-        assert.isDefined(status);
-        assert.notEqual(status, "error");
-      }).pipe(
+        assert.equal((yield* Ref.get(state)).openCount, 2);
+        assert.equal(yield* latestStatus, "error");
+      });
+
+      yield* effect.pipe(
         Effect.provide(
           layerTest({
             state,
             idleTimeoutMs: 60_000,
             hangSessionScopeClose: true,
             scopeCloseReached,
+            scopeCloseGate,
           }),
         ),
       );
     }),
 );
-
-it.effect("ProviderSessionManagerV2 leaves a closed replacement's status to it", () =>
-  Effect.gen(function* () {
-    const state = yield* Ref.make(emptyState);
-    const scopeCloseReached = yield* Deferred.make<void>();
-    yield* Effect.gen(function* () {
-      const eventSink = yield* EventSink.EventSinkV2;
-      const idAllocator = yield* IdAllocator.IdAllocatorV2;
-      const manager = yield* ProviderSessionManager.ProviderSessionManagerV2;
-      const threadId = ThreadId.make("thread-provider-session-manager-closed-replacement");
-      const providerSessionId = yield* idAllocator.allocate.providerSession({
-        providerInstanceId: modelSelection.instanceId,
-        threadId,
-      });
-      yield* eventSink.write({
-        events: [
-          yield* makeThreadCreatedEvent({ idAllocator, threadId, now: yield* DateTime.now }),
-        ],
-      });
-      yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
-
-      // The first runtime's events end unexpectedly, and its release stalls in scope close.
-      const events = (yield* Ref.get(state)).eventQueues.get(String(providerSessionId));
-      assert.isDefined(events);
-      yield* Queue.end(events!);
-      yield* Deferred.await(scopeCloseReached);
-
-      // A replacement opens and closes meanwhile.
-      yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
-      yield* manager.close(providerSessionId);
-      const statuses = yield* eventSink
-        .stream({ threadId, afterSequence: yield* eventSink.latestSequence({ threadId }) })
-        .pipe(
-          Stream.filter(
-            ({ event }) =>
-              event.type === "provider-session.updated" ||
-              event.type === "provider-session.attached",
-          ),
-          Stream.takeUntil(({ event }) => event.type === "provider-session.attached"),
-          Stream.map(({ event }) => event.type),
-          Stream.runCollect,
-          Effect.forkScoped,
-        );
-
-      // The stalled close ends; the next open waits on the open lock until the
-      // first release has written its records.
-      yield* TestClock.adjust("30 seconds");
-      yield* manager.open({ threadId, providerSessionId, modelSelection, runtimePolicy });
-
-      assert.deepEqual(Array.from(yield* Fiber.join(statuses)), ["provider-session.attached"]);
-    }).pipe(
-      Effect.provide(
-        layerTest({
-          state,
-          idleTimeoutMs: 60_000,
-          hangSessionScopeClose: "first",
-          scopeCloseReached,
-        }),
-      ),
-    );
-  }),
-);
-
 // regression: #15048 runs got stuck after a failed session release
 it.effect("ProviderSessionManagerV2 keeps each failed release's cleanup", () =>
   Effect.gen(function* () {
