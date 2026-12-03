@@ -224,9 +224,21 @@ it.effect.each([
   { label: "fails a send that starts a turn", running: false, draining: false },
   { label: "still steers a running turn", running: true, draining: false },
   { label: "blocks restore before filesystem work during drain", running: false, draining: true },
+  {
+    label: "fails a fresh send while a turn runs",
+    running: true,
+    draining: false,
+    extra: { freshContext: true },
+  },
+  {
+    label: "fails an output-schema send while a turn runs",
+    running: true,
+    draining: false,
+    extra: { outputSchema: { type: "object" } },
+  },
 ])(
   "sendToThread with a missing worktree that cannot be recreated $label",
-  ({ running, draining }) => {
+  ({ running, draining, extra }) => {
     const projectId = ProjectId.make("project:thread-management:worktree-gone");
     const threadId = ThreadId.make("thread:thread-management:worktree-gone");
     const dispatched: Array<string> = [];
@@ -234,7 +246,11 @@ it.effect.each([
     const layerTest = ThreadManagementService.layerWithLegacyImporter.pipe(
       Layer.provide(
         Layer.succeed(ThreadWorktreeRestore, {
-          takeRecreated: () => Effect.undefined,
+          markSetupPending: () => Effect.void,
+          pendingSetup: () => Effect.undefined,
+          setupDone: () => Effect.void,
+          runSetupOnce: (_worktreePath, setup) => setup,
+          restoreLeased: () => Effect.void,
           restore: () =>
             Effect.sync(() => {
               restoreCalls += 1;
@@ -317,20 +333,22 @@ it.effect.each([
           text: "Reply with ok.",
           attachments: [],
           mode: "auto",
+          ...extra,
           createdBy: "agent",
           creationSource: "mcp",
         }),
       );
+      const steers = running && extra === undefined;
       // The mock records no message, so a dispatched send ends in the projection read.
       expect(error._tag).toBe(
         draining
           ? "ServerDrainError"
-          : running
+          : steers
             ? "ThreadManagementDurableRunProjectionError"
             : "ThreadManagementWorktreeRestoreError",
       );
-      expect(dispatched).toEqual(running ? ["message.dispatch"] : []);
-      expect(restoreCalls).toBe(draining || running ? 0 : 1);
+      expect(dispatched).toEqual(steers ? ["message.dispatch"] : []);
+      expect(restoreCalls).toBe(draining || steers ? 0 : 1);
       if (draining) yield* admission.cancel(leaseId);
     }).pipe(Effect.provide(layerTest));
   },

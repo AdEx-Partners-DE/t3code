@@ -114,10 +114,10 @@ export function usageLimitRecoveryBannerItem(
   const resetDescription =
     formattedTime !== null
       ? resumesUpcoming
-        ? resolve(msg("Resumes {time}", { time: formattedTime }))
+        ? resolve(msg`Resumes ${{ time: formattedTime }}`)
         : resetPassed
-          ? resolve(msg("Reset {time}", { time: formattedTime }))
-          : resolve(msg("Resets {time}", { time: formattedTime }))
+          ? resolve(msg`Reset ${{ time: formattedTime }}`)
+          : resolve(msg`Resets ${{ time: formattedTime }}`)
       : resolve(msg("Reset time unavailable; retry manually"));
   if (!chatGptLimit) {
     return {
@@ -165,23 +165,17 @@ function formatCreditBalance(balance: string): string {
 
 function switchToLabel(target: LimitSwitchTarget, resolve: MessageResolver): string {
   return target.remainingPercent === null
-    ? resolve(msg("Switch to {target}", { target: target.label }))
+    ? resolve(msg`Switch to ${{ target: target.label }}`)
     : resolve(
-        msg("Switch to {target} ({remaining}% left)", {
-          target: target.label,
-          remaining: Math.round(target.remainingPercent),
-        }),
+        msg`Switch to ${{ target: target.label }} (${{ remaining: Math.round(target.remainingPercent) }}% left)`,
       );
 }
 
 function continueWithLabel(target: LimitSwitchTarget, resolve: MessageResolver): string {
   return target.remainingPercent === null
-    ? resolve(msg("Continue with {target}", { target: target.label }))
+    ? resolve(msg`Continue with ${{ target: target.label }}`)
     : resolve(
-        msg("Continue with {target} ({remaining}% left)", {
-          target: target.label,
-          remaining: Math.round(target.remainingPercent),
-        }),
+        msg`Continue with ${{ target: target.label }} (${{ remaining: Math.round(target.remainingPercent) }}% left)`,
       );
 }
 
@@ -206,15 +200,9 @@ export function limitSwitchBannerItem(
     group: "environment",
     icon: <GaugeIcon />,
     title: usedUp
-      ? resolve(
-          msg("{window} limit used up on {source}", { window: window.label, source: sourceLabel }),
-        )
+      ? resolve(msg`${{ window: window.label }} limit used up on ${{ source: sourceLabel }}`)
       : resolve(
-          msg("{window} limit: {remaining}% left on {source}", {
-            window: window.label,
-            remaining: Math.round(remainingPercent),
-            source: sourceLabel,
-          }),
+          msg`${{ window: window.label }} limit: ${{ remaining: Math.round(remainingPercent) }}% left on ${{ source: sourceLabel }}`,
         ),
     description:
       [
@@ -223,13 +211,11 @@ export function limitSwitchBannerItem(
           : spendingCredits.balance === null
             ? resolve(msg("Further turns spend credits."))
             : resolve(
-                msg("Further turns spend credits ({balance} left).", {
-                  balance: formatCreditBalance(spendingCredits.balance),
-                }),
+                msg`Further turns spend credits (${{ balance: formatCreditBalance(spendingCredits.balance) }} left).`,
               ),
         window.resetsAt
           ? resolve(
-              msg("Resets {time}", {
+              msg`Resets ${{
                 time: formatUpcomingTimestamp(
                   window.resetsAt,
                   timestampFormat,
@@ -237,7 +223,7 @@ export function limitSwitchBannerItem(
                   undefined,
                   resolve,
                 ),
-              }),
+              }}`,
             )
           : null,
       ]
@@ -332,7 +318,7 @@ function RecoveryActions({
           onClick={() =>
             void run(
               async () => onSwitch?.(target),
-              m(msg("Could not continue with {target}", { target: target.label })),
+              m(msg`Could not continue with ${{ target: target.label }}`),
             )
           }
         >
@@ -342,12 +328,12 @@ function RecoveryActions({
       {canSchedule ? (
         <InlineButton touchTarget="padded" disabled={pending} onClick={() => void toggle("resume")}>
           {pending
-            ? gt("Saving...")
+            ? gt`Saving...`
             : scheduled
-              ? gt("Cancel auto-resume")
+              ? gt`Cancel auto-resume`
               : resetPassed
-                ? gt("Resume now")
-                : gt("Resume at reset")}
+                ? gt`Resume now`
+                : gt`Resume at reset`}
         </InlineButton>
       ) : null}
       {canSchedule ? (
@@ -356,7 +342,7 @@ function RecoveryActions({
           disabled={pending || (!snoozed && resetPassed)}
           onClick={() => void toggle("snooze")}
         >
-          {pending ? gt("Saving...") : snoozed ? gt("Wake now") : gt("Snooze until reset")}
+          {pending ? gt`Saving...` : snoozed ? gt`Wake now` : gt`Snooze until reset`}
         </InlineButton>
       ) : null}
     </span>

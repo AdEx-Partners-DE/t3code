@@ -205,9 +205,7 @@ export function ComposerControlsBar(props: {
                 size="xs"
                 variant="ghost-muted"
                 data-testid="composer-model-switch-marker"
-                aria-label={gt("Use this thread's model, {model}", {
-                  model: threadModelSwitch.from,
-                })}
+                aria-label={gt`Use this thread's model, ${{ model: threadModelSwitch.from }}`}
                 onClick={() =>
                   onProviderModelSelect(threadModelSwitch.instanceId, threadModelSwitch.model)
                 }
@@ -217,10 +215,7 @@ export function ComposerControlsBar(props: {
             }
           />
           <TooltipPopup>
-            {gt(
-              "This thread runs on {from}. Your next message would move it to {to}. Click to stay on {from}.",
-              { from: threadModelSwitch.from, to: threadModelSwitch.to },
-            )}
+            {gt`This thread runs on ${{ from: threadModelSwitch.from }}. Your next message would move it to ${{ to: threadModelSwitch.to }}. Click to stay on ${{ from: threadModelSwitch.from }}.`}
           </TooltipPopup>
         </Tooltip>
       ) : null}
@@ -302,7 +297,7 @@ export function ComposerControlsBar(props: {
       className="shrink-0"
     >
       <CircleAlertIcon className="size-4" />
-      {providerSetupInstanceId ? gt("Open provider settings") : gt("No provider available")}
+      {providerSetupInstanceId ? gt`Open provider settings` : gt`No provider available`}
     </ComposerControl>
   ) : (
     <>

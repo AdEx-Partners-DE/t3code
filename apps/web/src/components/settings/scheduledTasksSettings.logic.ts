@@ -1,3 +1,4 @@
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { isListedThreadLineage, isWebhookDedupeTemplate } from "@t3tools/contracts";
 import {
@@ -26,7 +27,7 @@ import {
 } from "@t3tools/client-runtime/scheduled-task-webhook";
 import { scheduleTimeZoneLabel } from "@t3tools/client-runtime/scheduled-task-time-zone";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
-import { msg } from "gt-react";
+import { msg, select, type Msg } from "gt-react";
 
 import {
   resolveProjectSettings,
@@ -56,38 +57,39 @@ export function scheduleLabel(
 ): string {
   if (schedule.type === "webhook") return resolve(msg("On webhook"));
   if (schedule.type === "idle") {
+    const scope = schedule.allOpenThreads ? (schedule.projectOnly ? "project" : "all") : "single";
+    const supervised = schedule.supervise === true ? "yes" : "no";
     const runs = resolve(
-      msg(
-        "{scope, select, project {Open threads of this project, when idle} all {All open threads, when idle} other {When idle}}{supervised, select, yes {, supervised} other {}}, {used} of {max} runs used",
+      msg`${select(
+        { scope },
         {
-          scope: schedule.allOpenThreads ? (schedule.projectOnly ? "project" : "all") : "single",
-          supervised: schedule.supervise === true ? "yes" : "no",
-          used: schedule.runsUsed ?? 0,
-          max: schedule.maxRuns,
+          project: "Open threads of this project, when idle",
+          all: "All open threads, when idle",
+          other: "When idle",
         },
-      ),
+      )}${select({ supervised }, { yes: ", supervised", other: "" })}, ${{ used: schedule.runsUsed ?? 0 }} of ${{ max: schedule.maxRuns }} runs used`,
     );
     return [
       runs,
       ...(schedule.stopPhrase === undefined
         ? []
-        : [resolve(msg('stops at "{phrase}"', { phrase: schedule.stopPhrase }))]),
+        : [resolve(msg`stops at "${{ phrase: schedule.stopPhrase }}"`)]),
       ...(schedule.minRemainingPercent === undefined
         ? []
-        : [resolve(msg("stops under {percent}% left", { percent: schedule.minRemainingPercent }))]),
+        : [resolve(msg`stops under ${{ percent: schedule.minRemainingPercent }}% left`)]),
       ...(schedule.watchThreadId === undefined ? [] : [resolve(msg("waits for another thread"))]),
     ].join(", ");
   }
   if (schedule.type === "once") {
     return resolve(
-      msg("Once, {time}", { time: formatDateTimeTimestamp(schedule.runAt, timestampFormat) }),
+      msg`Once, ${{ time: formatDateTimeTimestamp(schedule.runAt, timestampFormat) }}`,
     );
   }
   if (schedule.type === "interval") {
     const minutes = schedule.everyMs / 60_000;
     return Number.isInteger(minutes)
-      ? resolve(msg("Every {minutes} min", { minutes }))
-      : resolve(msg("Every {seconds} sec", { seconds: Math.round(schedule.everyMs / 1000) }));
+      ? resolve(msg`Every ${{ minutes }} min`)
+      : resolve(msg`Every ${{ seconds: Math.round(schedule.everyMs / 1000) }} sec`);
   }
   const weekdays = [...new Set(schedule.weekdays ?? [])]
     .filter((day) => day >= 0 && day <= 6)
@@ -96,18 +98,18 @@ export function scheduleLabel(
   const zone = scheduleTimeZoneLabel(timeZone, runAt);
   if (weekdays.length === 0 || weekdays.length === 7) {
     return zone === undefined
-      ? resolve(msg("Daily at {time}", { time }))
-      : resolve(msg("Daily at {time} {zone}", { time, zone }));
+      ? resolve(msg`Daily at ${{ time }}`)
+      : resolve(msg`Daily at ${{ time }} ${{ zone }}`);
   }
   if (weekdays.length === 5 && weekdays.every((day) => day >= 1 && day <= 5)) {
     return zone === undefined
-      ? resolve(msg("Weekdays at {time}", { time }))
-      : resolve(msg("Weekdays at {time} {zone}", { time, zone }));
+      ? resolve(msg`Weekdays at ${{ time }}`)
+      : resolve(msg`Weekdays at ${{ time }} ${{ zone }}`);
   }
   const days = weekdays.map((day) => weekdayShortLabel(day, locale)).join(", ");
   return zone === undefined
-    ? resolve(msg("{days} at {time}", { days, time }))
-    : resolve(msg("{days} at {time} {zone}", { days, time, zone }));
+    ? resolve(msg`${{ days }} at ${{ time }}`)
+    : resolve(msg`${{ days }} at ${{ time }} ${{ zone }}`);
 }
 
 export function matchesScheduledTaskScope(
@@ -124,22 +126,30 @@ export function matchesScheduledTaskScope(
   return true;
 }
 
-export function validateScheduledTasksSearch(raw: Record<string, unknown>) {
+const decodeEnvironmentId = Schema.decodeUnknownOption(EnvironmentId);
+const decodeScheduledTaskId = Schema.decodeUnknownOption(ScheduledTaskId);
+
+export function validateScheduledTasksSearch(raw: Record<string, unknown>): {
+  environmentId?: EnvironmentId | undefined;
+  taskId?: ScheduledTaskId | undefined;
+} {
+  // A present but invalid key decodes to explicit undefined so the router's search merge cannot
+  // keep the raw value; an absent key stays absent so retainSettingsScope still carries the scope.
   return {
-    ...(typeof raw.environmentId === "string" && raw.environmentId.trim()
-      ? { environmentId: EnvironmentId.make(raw.environmentId) }
+    ...(Object.hasOwn(raw, "environmentId")
+      ? { environmentId: Option.getOrUndefined(decodeEnvironmentId(raw.environmentId)) }
       : {}),
-    ...(typeof raw.taskId === "string" && raw.taskId.trim()
-      ? { taskId: ScheduledTaskId.make(raw.taskId) }
+    ...(Object.hasOwn(raw, "taskId")
+      ? { taskId: Option.getOrUndefined(decodeScheduledTaskId(raw.taskId)) }
       : {}),
   };
 }
 
 export const SCHEDULED_TASK_SHOWS = {
   current: msg("Not archived"),
-  on: msg("On", { $context: "filter: scheduled tasks that are switched on" }),
-  off: msg("Off", { $context: "filter: scheduled tasks that are switched off" }),
-  archived: msg("Archived", { $context: "filter: archived scheduled tasks" }),
+  on: msg({ context: "filter: scheduled tasks that are switched on" })`On`,
+  off: msg({ context: "filter: scheduled tasks that are switched off" })`Off`,
+  archived: msg({ context: "filter: archived scheduled tasks" })`Archived`,
 } as const;
 export type ScheduledTaskShow = keyof typeof SCHEDULED_TASK_SHOWS;
 
@@ -147,8 +157,8 @@ export const SCHEDULED_TASK_SORTS = {
   lastRun: msg("Last run"),
   runCount: msg("Run count"),
   nextRun: msg("Next run"),
-  title: msg("Name", { $context: "sort by task name" }),
-  created: msg("Created", { $context: "sort by creation date" }),
+  title: msg({ context: "sort by task name" })`Name`,
+  created: msg({ context: "sort by creation date" })`Created`,
 } as const;
 export type ScheduledTaskSort = keyof typeof SCHEDULED_TASK_SORTS;
 
@@ -299,9 +309,7 @@ export function scheduleDraftErrors(draft: DraftState, resolve: MessageResolver 
       {
         title: resolve(msg("Invalid age limit")),
         description: resolve(
-          msg("Enter whole minutes from 1 to {max}, or leave it blank.", {
-            max: MAX_WEBHOOK_DELIVERY_AGE_MINUTES,
-          }),
+          msg`Enter whole minutes from 1 to ${{ max: MAX_WEBHOOK_DELIVERY_AGE_MINUTES }}, or leave it blank.`,
         ),
       },
     ];
@@ -325,11 +333,11 @@ export function scheduleDraftErrors(draft: DraftState, resolve: MessageResolver 
   return errors;
 }
 
-const WEBHOOK_DELIVERY_LABELS: Record<string, string> = {
+const WEBHOOK_DELIVERY_LABELS: Record<string, string | Msg> = {
   dispatch_failed: msg("Run failed"),
-  duplicate: msg("Duplicate", { $context: "webhook delivery outcome" }),
+  duplicate: msg({ context: "webhook delivery outcome" })`Duplicate`,
   coalesced: msg("Coalesced"),
-  filtered: msg("Filtered", { $context: "webhook delivery outcome" }),
+  filtered: msg({ context: "webhook delivery outcome" })`Filtered`,
   rejected_signature: msg("Bad signature"),
   disabled: msg("Task paused"),
   rate_limited: msg("Rate limited"),
@@ -346,7 +354,7 @@ export function webhookDeliveryLabel(
   if (delivery.outcome === "accepted") {
     return delivery.pendingWindow
       ? resolve(msg("Opened window"))
-      : resolve(msg("Ran", { $context: "webhook delivery outcome" }));
+      : resolve(msg({ context: "webhook delivery outcome" })`Ran`);
   }
   const label = WEBHOOK_DELIVERY_LABELS[delivery.outcome];
   return label ? resolve(label) : delivery.outcome.replaceAll("_", " ");

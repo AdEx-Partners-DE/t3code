@@ -90,13 +90,11 @@ export function ThreadMovedDivider(props: {
       <ThreadContextDivider
         icon="arrow.up.right"
         iconColor={props.iconColor}
-        label={
-          from !== undefined && arrives === null ? gt("Thread moved from") : gt("Thread moved")
-        }
+        label={from !== undefined && arrives === null ? gt`Thread moved from` : gt`Thread moved`}
       >
         <View className="flex-row flex-wrap items-center justify-center gap-1.5">
           {from === undefined ? (
-            <Text className="text-xs text-foreground-muted">{gt("from another machine")}</Text>
+            <Text className="text-xs text-foreground-muted">{gt`from another machine`}</Text>
           ) : (
             endpoint(from)
           )}
@@ -160,9 +158,7 @@ export function ThreadHandoffRow(props: {
       endpoints={endpoints}
       iconColor={color}
       surfaceColor={props.surfaceColor}
-      label={gt("Context handoff: {strategy}", {
-        strategy: handoffStrategyLabel(item.strategy),
-      })}
+      label={gt`Context handoff: ${{ strategy: handoffStrategyLabel(item.strategy) }}`}
       failed={item.status === "failed"}
     />
   );
@@ -246,7 +242,7 @@ function HandoffEndpoint(props: {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint={gt("Show provider account")}
+      accessibilityHint={gt`Show provider account`}
       className="min-h-6 max-w-full flex-row items-center justify-center gap-1.5"
       hitSlop={{ top: 8, bottom: 8 }}
       onPress={() =>

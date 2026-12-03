@@ -5,7 +5,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { ChevronDownIcon } from "lucide-react";
-import { useGT } from "gt-react";
+import { n, part, plural, useGT } from "gt-react";
 import { useState } from "react";
 
 import { randomUUID } from "~/lib/utils";
@@ -56,15 +56,15 @@ export function ProviderAccountSwapRow(props: {
   const move = async (target: ProviderAccountSwapTarget) => {
     const confirmed = await ensureLocalApi().dialogs.confirm(
       [
-        gt(
-          "Move {count, plural, one {# thread} other {# threads}} and their scheduled tasks from {from} to {to}? Model and options stay; each thread's next turn starts on {to} with its context handed over.",
-          { count: threadCount, from: props.label, to: target.label },
-        ),
-        props.movesTextGeneration ? gt("The text generation model moves too.") : null,
-        gt(
-          "Threads with a run under way stay on {from}. Archived threads stay. You can move them back the same way.",
-          { from: props.label },
-        ),
+        gt`Move ${plural(
+          { count: threadCount },
+          {
+            one: part`${n} thread`,
+            other: part`${n} threads`,
+          },
+        )} and their scheduled tasks from ${{ from: props.label }} to ${{ to: target.label }}? Model and options stay; each thread's next turn starts on ${{ to: target.label }} with its context handed over.`,
+        props.movesTextGeneration ? gt`The text generation model moves too.` : null,
+        gt`Threads with a run under way stay on ${{ from: props.label }}. Archived threads stay. You can move them back the same way.`,
       ]
         .filter((line) => line !== null)
         .join("\n\n"),
@@ -86,39 +86,49 @@ export function ProviderAccountSwapRow(props: {
       const { moved, busy, failed, scheduledTasksMoved, textGenerationMoved } = result.value;
       const details = [
         busy.length > 0
-          ? gt(
-              "{count, plural, one {# thread with a run under way stayed} other {# threads with a run under way stayed}}; move again after it ends.",
+          ? gt`${plural(
               { count: busy.length },
-            )
+              {
+                one: part`${n} thread with a run under way stayed`,
+                other: part`${n} threads with a run under way stayed`,
+              },
+            )}; move again after it ends.`
           : null,
         failed.length > 0
-          ? gt(
-              "{count, plural, one {# thread could not move} other {# threads could not move}}: {reason}",
+          ? gt`${plural(
+              { count: failed.length },
               {
-                count: failed.length,
-                reason: failed[0]!.reason,
+                one: part`${n} thread could not move`,
+                other: part`${n} threads could not move`,
               },
-            )
+            )}: ${{ reason: failed[0]!.reason }}`
           : null,
         scheduledTasksMoved > 0
-          ? gt("{count, plural, one {# scheduled task moved} other {# scheduled tasks moved}}.", {
-              count: scheduledTasksMoved,
-            })
+          ? gt`${plural(
+              { count: scheduledTasksMoved },
+              {
+                one: part`${n} scheduled task moved`,
+                other: part`${n} scheduled tasks moved`,
+              },
+            )}.`
           : null,
-        textGenerationMoved ? gt("The text generation model moved.") : null,
+        textGenerationMoved ? gt`The text generation model moved.` : null,
       ].filter((line) => line !== null);
       toastManager.add({
         type: busy.length > 0 || failed.length > 0 ? "warning" : "success",
-        title: gt("Moved {count, plural, one {# thread} other {# threads}} to {to}", {
-          count: moved,
-          to: target.label,
-        }),
+        title: gt`Moved ${plural(
+          { count: moved },
+          {
+            one: part`${n} thread`,
+            other: part`${n} threads`,
+          },
+        )} to ${{ to: target.label }}`,
         ...(details.length > 0 ? { description: details.join(" ") } : {}),
       });
     } else if (!isAtomCommandInterrupted(result)) {
       toastManager.add({
         type: "error",
-        title: gt("Could not move the threads to {to}", { to: target.label }),
+        title: gt`Could not move the threads to ${{ to: target.label }}`,
         description: String(squashAtomCommandFailure(result)),
       });
     }
@@ -126,17 +136,21 @@ export function ProviderAccountSwapRow(props: {
 
   return (
     <SettingsRow
-      title={gt("Threads")}
-      description={gt(
-        "{count, plural, =0 {No open thread uses this account.} one {# open thread uses this account.} other {# open threads use this account.}} Move them to another account of the same provider; model and options stay.",
+      title={gt`Threads`}
+      description={gt`${plural(
         { count: threadCount },
-      )}
+        {
+          "=0": "No open thread uses this account.",
+          one: part`${n} open thread uses this account.`,
+          other: part`${n} open threads use this account.`,
+        },
+      )} Move them to another account of the same provider; model and options stay.`}
       control={
         <Menu>
           <MenuTrigger
             render={<Button size="sm" variant="outline" disabled={pending || !allowed} />}
           >
-            {gt("Move threads to…")}
+            {gt`Move threads to…`}
             <ChevronDownIcon className="size-3.5" />
           </MenuTrigger>
           <MenuPopup align="end">

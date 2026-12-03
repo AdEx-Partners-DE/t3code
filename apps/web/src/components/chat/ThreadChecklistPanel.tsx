@@ -25,7 +25,7 @@ import {
   RefreshCwIcon,
   Undo2Icon,
 } from "lucide-react";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { resolveComposerDraftKey, useComposerDraftStore } from "../../composerDraftStore";
@@ -106,12 +106,12 @@ export function useChecklistFollowUp() {
 /** Statuses the user can set by hand; the model keeps them when it rewrites the list. */
 const SET_STATUS_ACTIONS: ReadonlyArray<{
   readonly status: ThreadChecklistItem["status"];
-  readonly label: string;
+  readonly label: string | Msg;
 }> = [
   { status: "done", label: msg("Mark done") },
   { status: "backlog", label: msg("Move to backlog") },
   { status: "open", label: msg("Mark open") },
-  { status: "attention", label: msg("Needs me", { $context: "checklist item status" }) },
+  { status: "attention", label: msg({ context: "checklist item status" })`Needs me` },
 ];
 
 /** A checklist item as a row that opens what can be done with it. */
@@ -263,7 +263,7 @@ export function ThreadChecklistPanel(props: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not update the checklist"),
+          title: gt`Could not update the checklist`,
           description: String(squashAtomCommandFailure(result)),
         }),
       );
@@ -282,7 +282,7 @@ export function ThreadChecklistPanel(props: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not change the checklist item"),
+          title: gt`Could not change the checklist item`,
           description: String(squashAtomCommandFailure(result)),
         }),
       );
@@ -304,7 +304,7 @@ export function ThreadChecklistPanel(props: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not give the item back to the checklist"),
+          title: gt`Could not give the item back to the checklist`,
           description: String(squashAtomCommandFailure(result)),
         }),
       );
@@ -380,12 +380,12 @@ export function ThreadChecklistPanel(props: {
         type: "info",
         title:
           item.messageId === undefined
-            ? gt("No place in the thread recorded for this item")
-            : gt("That part of the thread is not loaded"),
+            ? gt`No place in the thread recorded for this item`
+            : gt`That part of the thread is not loaded`,
         description:
           item.messageId === undefined
-            ? gt("Update the checklist once; items written from now on know their place.")
-            : gt("Scroll up to load earlier turns, then try again."),
+            ? gt`Update the checklist once; items written from now on know their place.`
+            : gt`Scroll up to load earlier turns, then try again.`,
       }),
     );
   };
@@ -397,7 +397,7 @@ export function ThreadChecklistPanel(props: {
   return (
     <ThreadDetailsSection
       headingId="thread-details-checklist-heading"
-      title={gt("Checklist")}
+      title={gt`Checklist`}
       data-thread-checklist-panel
       actions={
         <>
@@ -408,21 +408,19 @@ export function ThreadChecklistPanel(props: {
                   size="xs"
                   variant="ghost"
                   aria-pressed={auto}
-                  aria-label={gt("Update the checklist automatically")}
+                  aria-label={gt`Update the checklist automatically`}
                   onClick={() => setAuto((value) => !value)}
                 >
                   {auto
-                    ? gt("Auto", { $context: "checklist updates automatically" })
-                    : gt("Manual", { $context: "checklist updates by hand" })}
+                    ? gt({ context: "checklist updates automatically" })`Auto`
+                    : gt({ context: "checklist updates by hand" })`Manual`}
                 </ThreadDetailsControl>
               }
             />
             <TooltipPopup>
               {auto
-                ? gt(
-                    "While this thread is open: rewritten by a model once it has finished 3 more turns and stands still, at most every 15 minutes. Threads you are not looking at are never rewritten on their own.",
-                  )
-                : gt("Rewritten only when you press update.")}
+                ? gt`While this thread is open: rewritten by a model once it has finished 3 more turns and stands still, at most every 15 minutes. Threads you are not looking at are never rewritten on their own.`
+                : gt`Rewritten only when you press update.`}
             </TooltipPopup>
           </Tooltip>
           <Tooltip>
@@ -432,7 +430,7 @@ export function ThreadChecklistPanel(props: {
                   size="icon-xs"
                   variant="ghost"
                   part="icon"
-                  aria-label={gt("Update the checklist now")}
+                  aria-label={gt`Update the checklist now`}
                   disabled={busy || !allowed || !hasRun}
                   onClick={() => void run(false)}
                 >
@@ -456,8 +454,8 @@ export function ThreadChecklistPanel(props: {
         {checklist === null && !busy ? (
           <p className="text-muted-foreground">
             {hasRun
-              ? gt("No checklist yet. Press update to have a model write one from this thread.")
-              : gt("The checklist appears once the thread has done a turn.")}
+              ? gt`No checklist yet. Press update to have a model write one from this thread.`
+              : gt`The checklist appears once the thread has done a turn.`}
           </p>
         ) : null}
         {checklist !== null && checklist.items.length === 0 && !busy ? (
@@ -480,9 +478,9 @@ export function ThreadChecklistPanel(props: {
                   <li key={`${item.status}:${item.text}`}>
                     <ChecklistItemMenu
                       item={item}
-                      showLabel={gt("Show in thread")}
+                      showLabel={gt`Show in thread`}
                       onShow={() => void showInThread(item)}
-                      takeUpLabel={gt("Take up in the composer")}
+                      takeUpLabel={gt`Take up in the composer`}
                       onTakeUp={() =>
                         quoteChecklistItem(scopeThreadRef(environmentId, threadId), item)
                       }
@@ -510,8 +508,8 @@ export function ThreadChecklistPanel(props: {
                   className="cursor-pointer self-start rounded-sm text-2xs text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                 >
                   {showAllDone
-                    ? gt("Show fewer")
-                    : gt("Show {count} more done", { count: group.items.length - DONE_SHOWN })}
+                    ? gt`Show fewer`
+                    : gt`Show ${{ count: group.items.length - DONE_SHOWN }} more done`}
                 </button>
               ) : null}
             </div>
@@ -520,10 +518,8 @@ export function ThreadChecklistPanel(props: {
         {checklist !== null ? (
           <p className="text-2xs text-muted-foreground">
             {stale
-              ? gt("Updated {time} · the thread has moved on since", {
-                  time: relativeLabel(checklist.generatedAt),
-                })
-              : gt("Updated {time}", { time: relativeLabel(checklist.generatedAt) })}
+              ? gt`Updated ${{ time: relativeLabel(checklist.generatedAt) }} · the thread has moved on since`
+              : gt`Updated ${{ time: relativeLabel(checklist.generatedAt) }}`}
           </p>
         ) : null}
       </div>
