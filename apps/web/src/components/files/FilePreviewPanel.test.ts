@@ -260,6 +260,11 @@ describe("document preview contents", () => {
       "1BN",
     ]);
     expect(pages(String.raw`{\rtf1\pard\pagebb A\par\pagebb0 B\par}`)).toEqual(["AB"]);
+    // A group scopes the property, so the paragraph after the group keeps its page.
+    expect(pages(String.raw`{\rtf1\pard A\par{\pagebb B\par}C\par}`)).toEqual(["A", "BC"]);
+    expect(pages(String.raw`{\rtf1\pard\pagebb A\par{\pard B\par}C\par}`)).toEqual(["AB", "C"]);
+    // A reset inside a group that closes before the paragraph's text does not cancel its break.
+    expect(pages(String.raw`{\rtf1\pard\pagebb A\par{\pard}B\par}`)).toEqual(["A", "B"]);
     const footnote = openRtf(bytes(String.raw`{\rtf1 A{\footnote Note\par\pard\pagebb More}B}`));
     if (footnote.type !== "document") throw new Error("Expected document");
     expect(footnote.pages.map((page) => page.html)).toEqual([
@@ -744,6 +749,19 @@ Third}`;
                 { output_type: "stream", name: "stdout", text: "Keep this" },
                 { output_type: "display_data", data: { "text/plain": "Saved result" } },
                 { output_type: "stream", name: "stdout", text: "\rNext" },
+                {
+                  output_type: "display_data",
+                  data: { "text/plain": "\u001b]0;Analysis\u0007Finished\u001b]2;x\u001b\\" },
+                },
+                { output_type: "stream", name: "stdout", text: "\u001b]0;Run\u0007Streamed" },
+                {
+                  output_type: "display_data",
+                  data: { "text/plain": "\u009d0;C1\u009cEight-bit" },
+                },
+                {
+                  output_type: "display_data",
+                  data: { "text/plain": "\u001b]0;Analysis\u009cKept\u0007Done" },
+                },
               ],
             },
           ],
@@ -774,6 +792,10 @@ Third}`;
             { kind: "text", text: "Keep this" },
             { kind: "text", text: "Saved result" },
             { kind: "text", text: "Next" },
+            { kind: "text", text: "Finished" },
+            { kind: "text", text: "Streamed" },
+            { kind: "text", text: "Eight-bit" },
+            { kind: "text", text: "Kept\u0007Done" },
           ],
         },
       ],
@@ -788,6 +810,10 @@ Third}`;
       [{ language_info: { name: "" }, kernelspec }, "python"],
       [{ language_info: { name: "python" }, kernelspec: { language: "r" } }, "python"],
       [{ kernelspec: { name: "Python3" } }, "python"],
+      [{ kernelspec: { name: "julia-1.11", display_name: "Julia 1.11" } }, "julia"],
+      [{ kernelspec: { name: "Julia" } }, "julia"],
+      [{ language_info: { name: "python" }, kernelspec: { name: "julia-1.11" } }, "python"],
+      [{ kernelspec: { name: "juliaish-1.0" } }, "text"],
       [{ kernelspec: { name: { toString: null } } }, "text"],
       [{ language_info: { name: { toString: null } }, kernelspec: { language: "r" } }, "r"],
     ] as const) {
@@ -828,7 +854,7 @@ Third}`;
                   traceback: [
                     "\u001b[31mTraceback (most recent call last):\n\u001b[0m",
                     "\u001b[38:2::255:0:0mCell In[3], line 1\n----> 1 fail()\n\u001b[0m\u001b[39m",
-                    "\u001b[31mValueError: preview proof\u001b[0m",
+                    "\u001b[31mValueError: preview proof\n\u001b]0;title\u0007",
                     "final entry",
                   ],
                 },
@@ -840,7 +866,7 @@ Third}`;
                 },
                 {
                   output_type: "error",
-                  evalue: "\u001b[31mbad input\u001b[0m",
+                  evalue: "\u001b]0;title\u0007\u001b[31mbad input\u001b[0m",
                   traceback: [],
                 },
                 {

@@ -529,6 +529,14 @@
   "0694e0e11af3b700": "Enregistrer le raccourci",
   "06982c843603cbbf": "Superposer les cadres des éléments",
   "06a651fec1e45057": ["Impossible de vérifier T3 Connect : ", ["detail"]],
+  "06a8cac168bb5f7d": [
+    "Aucun fil actif sur ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Les fils d’autres environnements ne peuvent pas être associés ici."
+  ],
   "06aefab4ead61303": "Impossible d’approuver les workflows",
   "06b27eebdd3f33be": "Impossible d’ouvrir le sélecteur de dossier",
   "06b52c7c27f85367": "Modèle Slack",
@@ -696,6 +704,7 @@
   "08d3a0126b505350": "Nombre",
   "08dfe6dcf5ae8c40": "Utiliser un checkout précis",
   "08e2a3703f431839": "Réinitialiser le contraste à la valeur par défaut",
+  "08ec49219b8af68b": "Lister cette image disque nécessite plus de 128 Mo de données.",
   "08edaeb8f59af541": ["Non authentifié · ", ["method"]],
   "08ee131f304c3cfa": "Commit",
   "08f25beb431e8577": "Connecter des appareils",
@@ -3002,6 +3011,14 @@
   "24f2dbfdf9fed41a": "Clonage indisponible",
   "2509339fe338e38f": "pouce baissé",
   "250a9fc4b7e8bbda": "bêta workflow exécutions durables automatisation étapes planification webhook dossier",
+  "250b26e22ab65d29": [
+    "Aucun fil actif correspondant à la recherche sur ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Les fils d’autres environnements ne peuvent pas être associés ici."
+  ],
   "2511766c65226760": "Préparation",
   "251dfec07b7c3612": "Ce driver n’a aucune configuration requise. Vous pouvez ajouter l’instance maintenant.",
   "2525b77b189c24a5": [
@@ -3602,6 +3619,7 @@
   "2c2b437431e4cd1d": "Aucun fournisseur disponible",
   "2c327b876f8db32d": "Pause queues",
   "2c451ef753d87b29": "Vérifier l’accès avant d’enregistrer",
+  "2c50aed59a4f08c7": [["value"], " min"],
   "2c55e87df6e25a97": ["Chapitre ", ["page"], " sur ", ["count"]],
   "2c5ad3233c3687d6": "Connecté",
   "2c5c798252f91fdc": "Ajouter",
@@ -4221,6 +4239,7 @@
     ]
   ],
   "32906eedaf3f26c6": ["Arrêter ", ["name"]],
+  "329513aa4f6f5551": "Cette image disque utilise un format de compression impossible à prévisualiser. Les images zlib et ADC sont prises en charge.",
   "32a5200d4ae4d47d": "Samedi",
   "32ba54fde0d97929": "Carte",
   "32c32aa9d218981f": "Largeur de la discussion",
@@ -6293,6 +6312,7 @@
   "4740c38b2edd194d": "Lecture seule. Ces sous-agents ne peuvent pas recevoir de messages.",
   "474774458cbb272c": "Adresse",
   "474db3fce8eb73f9": "Mises à jour",
+  "4759a926847895e6": "Cette image disque contient plus de 100 000 entrées.",
   "47618e124a8c9437": ["réessaie d’elle-même dans ", ["duration"]],
   "4764ea56fa675e1b": "Rechercher dans le fil",
   "476a92fc75aeca50": "Échec de la copie du nom de la branche",
@@ -10739,6 +10759,7 @@
   ],
   "77c7740b0f77268b": ["Alias de ", ["term"]],
   "77cf0dd437e97fc8": ["T3 Code sur ", ["host"]],
+  "77d412cf9a4857cc": "Cette image disque est chiffrée.",
   "77db329b7ed9ed27": "Chargement du commit...",
   "77dce8bc4cb85009": "Parcourir les modèles par langue",
   "77dfbefcf82a7a2e": "Demande d’autorisation",
@@ -11533,6 +11554,7 @@
   "7fd226b539c077b0": "Données d’accessibilité",
   "7fd44b542a653a6b": "Sombre",
   "7fd508716da071e1": "Compacter les fils inactifs",
+  "7fd6e543b3d475d1": [["value"], " h"],
   "7fd704ecd22e0262": "Échec de l’effacement de l’objectif.",
   "7fe127faedc0decb": "Utilisé par tous ceux qui dictent dans cet environnement.",
   "7fe7519ff2e6ca4a": "Délai d’envoi dépassé",
@@ -14123,6 +14145,7 @@
   "9e804a6f336ca577": "Approbation demandée",
   "9e8470dfcf1004d6": "Clore le fil",
   "9e8b725de0072098": "Connecté en tant que",
+  "9e9790c111ff47b6": "Cette image disque utilise APFS, qui ne peut pas encore être prévisualisé.",
   "9e9ada12d7c7276a": "La saisie vocale n’est pas disponible",
   "9eaae4f44b451990": "Échantillons",
   "9eae463720500113": "Stocké sur le serveur.",
@@ -14172,6 +14195,7 @@
     ["title"],
     " ? Ses agents s’arrêtent et l’exécution ne pourra pas être reprise."
   ],
+  "9f09c8b236bb151d": "Ce fichier est stocké compressé et ne peut pas être prévisualisé.",
   "9f12d507f01db6a8": [
     "Reconnectez ",
     ["environment"],
@@ -14742,6 +14766,7 @@
   "a4f43ec3d6dbdef6": "Auto",
   "a4f50c37343a8f52": "Transcription en cours",
   "a4f79a86f16abbaf": "La transcription vocale n’est pas prête.",
+  "a50be788ea7f39dd": "Cette feuille contient des valeurs au-delà des colonnes affichées dans l’aperçu.",
   "a50d607b7b8b5313": "parole voix nettoyage de transcription fournisseur modèle post-traitement",
   "a50ebf873ed7e8af": [
     [
@@ -16874,7 +16899,7 @@
       "count",
       "plural",
       {
-        "one": ["Échantillonnage toutes les ", ["seconds"], " seconde"],
+        "one": ["Échantillonnage à intervalles de ", ["seconds"], " seconde"],
         "other": ["Échantillonnage toutes les ", ["seconds"], " secondes"]
       }
     ]
@@ -18417,6 +18442,7 @@
   "cdf3e0b86fa4f6c9": ["Maintenez ", ["shortcut"], " ou appuyez deux fois pour quitter"],
   "cdf83c4264ef2b11": "Impossible d’analyser ce fichier.",
   "ce00692a2d8e4fd6": "Moniteur de processus natif",
+  "ce02217e83bceb77": "Cette image disque est endommagée.",
   "ce06f2664d54ec51": [
     "Les slugs de modèle doivent comporter ",
     ["max"],
@@ -20212,6 +20238,7 @@
     ]
   ],
   "e17ba6374844e402": "Paused by \"Pause all tasks\". Switch a task on to resume just that one.",
+  "e18015e452847023": "L’aperçu prend en charge les images disque contenant un volume HFS+.",
   "e18b319fd0e2ab91": "Ma",
   "e18c29458a24c692": "Un message en file d’attente ne peut pas passer dans une discussion annexe. Retirez /side ou /btw pour l’enregistrer.",
   "e18c3d2e1e493789": "Impossible de configurer le fournisseur ACP",

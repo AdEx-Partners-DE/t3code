@@ -527,6 +527,14 @@
   "0694e0e11af3b700": "Tastenkürzel speichern",
   "06982c843603cbbf": "Elementrahmen einblenden",
   "06a651fec1e45057": ["T3 Connect konnte nicht geprüft werden: ", ["detail"]],
+  "06a8cac168bb5f7d": [
+    "Keine aktiven Threads auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Threads in anderen Umgebungen lassen sich hier nicht verknüpfen."
+  ],
   "06aefab4ead61303": "Workflows konnten nicht genehmigt werden",
   "06b27eebdd3f33be": "Ordnerauswahl konnte nicht geöffnet werden",
   "06b52c7c27f85367": "Slack-Vorlage",
@@ -687,6 +695,7 @@
   "08d3a0126b505350": "Anzahl",
   "08dfe6dcf5ae8c40": "Bestimmten Checkout verwenden",
   "08e2a3703f431839": "Kontrast auf Standard zurücksetzen",
+  "08ec49219b8af68b": "Zum Auflisten dieses Disk-Images werden mehr als 128 MB Daten benötigt.",
   "08edaeb8f59af541": ["Nicht authentifiziert · ", ["method"]],
   "08ee131f304c3cfa": "Commit",
   "08f25beb431e8577": "Geräte verbinden",
@@ -2981,6 +2990,14 @@
   "24f2dbfdf9fed41a": "Klonen nicht verfügbar",
   "2509339fe338e38f": "Daumen runter",
   "250a9fc4b7e8bbda": "beta workflow dauerhafte läufe automatisierung schritte zeitplan webhook ordner",
+  "250b26e22ab65d29": [
+    "Keine passenden aktiven Threads auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Threads in anderen Umgebungen lassen sich hier nicht verknüpfen."
+  ],
   "2511766c65226760": "Wird vorbereitet",
   "251dfec07b7c3612": "Dieser Treiber erfordert keine Konfiguration. Du kannst die Instanz jetzt hinzufügen.",
   "2525b77b189c24a5": [
@@ -3582,6 +3599,7 @@
   "2c2b437431e4cd1d": "Keine Anbieter verfügbar",
   "2c327b876f8db32d": "Pause queues",
   "2c451ef753d87b29": "Zugriff vor dem Speichern prüfen",
+  "2c50aed59a4f08c7": [["value"], " Min."],
   "2c55e87df6e25a97": ["Kapitel ", ["page"], " von ", ["count"]],
   "2c5ad3233c3687d6": "Angemeldet",
   "2c5c798252f91fdc": "Hinzufügen",
@@ -4201,6 +4219,7 @@
     ]
   ],
   "32906eedaf3f26c6": [["name"], " stoppen"],
+  "329513aa4f6f5551": "Dieses Disk-Image verwendet ein Komprimierungsformat, das nicht in der Vorschau angezeigt werden kann. Unterstützt werden zlib- und ADC-Images.",
   "32a5200d4ae4d47d": "Samstag",
   "32ba54fde0d97929": "Karte",
   "32c32aa9d218981f": "Chatbreite",
@@ -6292,6 +6311,7 @@
   "4740c38b2edd194d": "Nur lesen. Diese Subagenten können keine Nachrichten annehmen.",
   "474774458cbb272c": "Adresse",
   "474db3fce8eb73f9": "Updates",
+  "4759a926847895e6": "Dieses Disk-Image enthält mehr als 100.000 Einträge.",
   "47618e124a8c9437": ["versucht es in ", ["duration"], " von selbst erneut"],
   "4764ea56fa675e1b": "Im Thread suchen",
   "476a92fc75aeca50": "Branch-Name konnte nicht kopiert werden",
@@ -10710,6 +10730,7 @@
   ],
   "77c7740b0f77268b": ["Alias für ", ["term"]],
   "77cf0dd437e97fc8": ["T3 Code auf ", ["host"]],
+  "77d412cf9a4857cc": "Dieses Disk-Image ist verschlüsselt.",
   "77db329b7ed9ed27": "Commit wird geladen...",
   "77dce8bc4cb85009": "Modelle nach Sprache durchsuchen",
   "77dfbefcf82a7a2e": "Berechtigungsanfrage",
@@ -11498,6 +11519,7 @@
   "7fd226b539c077b0": "Barrierefreiheitsdaten",
   "7fd44b542a653a6b": "Dunkel",
   "7fd508716da071e1": "Inaktive Threads komprimieren",
+  "7fd6e543b3d475d1": [["value"], " Std."],
   "7fd704ecd22e0262": "Ziel konnte nicht gelöscht werden.",
   "7fe127faedc0decb": "Wird von allen verwendet, die in dieser Umgebung diktieren.",
   "7fe7519ff2e6ca4a": "Zeitüberschreitung beim Upload",
@@ -14087,6 +14109,7 @@
   "9e804a6f336ca577": "Genehmigung angefordert",
   "9e8470dfcf1004d6": "Thread erledigen",
   "9e8b725de0072098": "Angemeldet als",
+  "9e9790c111ff47b6": "Dieses Disk-Image verwendet APFS, das noch nicht in der Vorschau angezeigt werden kann.",
   "9e9ada12d7c7276a": "Spracheingabe ist nicht verfügbar",
   "9eaae4f44b451990": "Messwerte",
   "9eae463720500113": "Auf dem Server gespeichert.",
@@ -14135,6 +14158,7 @@
     ["title"],
     " abbrechen? Die Agenten stoppen und die Ausführung kann nicht fortgesetzt werden."
   ],
+  "9f09c8b236bb151d": "Diese Datei ist komprimiert gespeichert und kann nicht in der Vorschau angezeigt werden.",
   "9f12d507f01db6a8": ["Verbinde ", ["environment"], " neu, bevor du Checkpoints zurücksetzt."],
   "9f1635a2f4fa4dad": [
     [
@@ -14700,6 +14724,7 @@
   "a4f43ec3d6dbdef6": "Automatisch",
   "a4f50c37343a8f52": "Transkribiert noch",
   "a4f79a86f16abbaf": "Die Sprachtranskription ist nicht vorbereitet.",
+  "a50be788ea7f39dd": "Dieses Tabellenblatt enthält Werte jenseits der angezeigten Spalten.",
   "a50d607b7b8b5313": "sprache spracheingabe transkript bereinigung anbieter modell nachbearbeitung",
   "a50ebf873ed7e8af": [
     [
@@ -18404,6 +18429,7 @@
   "cdf3e0b86fa4f6c9": ["Halte ", ["shortcut"], " gedrückt oder drücke zweimal zum Beenden"],
   "cdf83c4264ef2b11": "Diese Datei konnte nicht geparst werden.",
   "ce00692a2d8e4fd6": "Nativer Prozessmonitor",
+  "ce02217e83bceb77": "Dieses Disk-Image ist beschädigt.",
   "ce06f2664d54ec51": ["Modell-Slugs dürfen höchstens ", ["max"], " Zeichen lang sein."],
   "ce090394867122c2": "Ohne Speichern verlassen? Deine Änderungen an dieser Datei gehen verloren.",
   "ce0cbeabf2f6e711": "Noch nichts abgelegt.",
@@ -20195,6 +20221,7 @@
     ]
   ],
   "e17ba6374844e402": "Paused by \"Pause all tasks\". Switch a task on to resume just that one.",
+  "e18015e452847023": "Die Vorschau unterstützt Disk-Images mit einem HFS+-Volume.",
   "e18b319fd0e2ab91": "Di",
   "e18c29458a24c692": "Eine eingereihte Nachricht kann nicht in einen Nebenchat verschoben werden. Entferne /side oder /btw, um sie zu speichern.",
   "e18c3d2e1e493789": "ACP-Anbieter konnte nicht konfiguriert werden",

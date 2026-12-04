@@ -530,6 +530,14 @@
   "0694e0e11af3b700": "Save shortcut",
   "06982c843603cbbf": "Overlay element frames",
   "06a651fec1e45057": ["Could not check T3 Connect: ", ["detail"]],
+  "06a8cac168bb5f7d": [
+    "No active threads on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Threads on other environments can't be linked here."
+  ],
   "06aefab4ead61303": "Could not approve workflows",
   "06b27eebdd3f33be": "Couldn't open the folder picker",
   "06b52c7c27f85367": "Slack template",
@@ -691,6 +699,7 @@
   "08d3a0126b505350": "Count",
   "08dfe6dcf5ae8c40": "Use a specific checkout",
   "08e2a3703f431839": "Reset contrast to default",
+  "08ec49219b8af68b": "Listing this disk image needs more than 128 MB of data.",
   "08edaeb8f59af541": ["Not authenticated · ", ["method"]],
   "08ee131f304c3cfa": "Commit",
   "08f25beb431e8577": "Connect devices",
@@ -2964,6 +2973,14 @@
   "24f2dbfdf9fed41a": "Clone unavailable",
   "2509339fe338e38f": "thumbs down",
   "250a9fc4b7e8bbda": "beta workflow durable runs automation steps schedule webhook folder",
+  "250b26e22ab65d29": [
+    "No matching active threads on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Threads on other environments can't be linked here."
+  ],
   "2511766c65226760": "Preparing",
   "251dfec07b7c3612": "This driver has no required configuration. You can add the instance now.",
   "2525b77b189c24a5": [
@@ -3559,6 +3576,7 @@
   "2c2b437431e4cd1d": "No providers available",
   "2c327b876f8db32d": "Pause queues",
   "2c451ef753d87b29": "Check access before saving",
+  "2c50aed59a4f08c7": [["value"], "m"],
   "2c55e87df6e25a97": ["Chapter ", ["page"], " of ", ["count"]],
   "2c5ad3233c3687d6": "Signed in",
   "2c5c798252f91fdc": "Add",
@@ -4174,6 +4192,7 @@
     ]
   ],
   "32906eedaf3f26c6": ["Stop ", ["name"]],
+  "329513aa4f6f5551": "This disk image uses a compression format that cannot be previewed. Zlib and ADC images are supported.",
   "32a5200d4ae4d47d": "Saturday",
   "32ba54fde0d97929": "Map",
   "32c32aa9d218981f": "Chat width",
@@ -6209,6 +6228,7 @@
   "4740c38b2edd194d": "Read only. These subagents cannot take messages.",
   "474774458cbb272c": "Address",
   "474db3fce8eb73f9": "Updates",
+  "4759a926847895e6": "This disk image contains more than 100,000 entries.",
   "47618e124a8c9437": ["tries again by itself in ", ["duration"]],
   "4764ea56fa675e1b": "Find in thread",
   "476a92fc75aeca50": "Failed to copy branch name",
@@ -10551,6 +10571,7 @@
   ],
   "77c7740b0f77268b": ["Alias for ", ["term"]],
   "77cf0dd437e97fc8": ["T3 Code on ", ["host"]],
+  "77d412cf9a4857cc": "This disk image is encrypted.",
   "77db329b7ed9ed27": "Loading commit...",
   "77dce8bc4cb85009": "Browse models by language",
   "77dfbefcf82a7a2e": "Permission request",
@@ -11333,6 +11354,7 @@
   "7fd226b539c077b0": "Accessibility data",
   "7fd44b542a653a6b": "Dark",
   "7fd508716da071e1": "Compact idle threads",
+  "7fd6e543b3d475d1": [["value"], "h"],
   "7fd704ecd22e0262": "Failed to clear goal.",
   "7fe127faedc0decb": "Used by everyone who dictates on this environment.",
   "7fe7519ff2e6ca4a": "Upload timed out",
@@ -13892,6 +13914,7 @@
   "9e804a6f336ca577": "Approval requested",
   "9e8470dfcf1004d6": "Settle thread",
   "9e8b725de0072098": "Signed in as",
+  "9e9790c111ff47b6": "This disk image uses APFS, which cannot be previewed yet.",
   "9e9ada12d7c7276a": "Voice input is not available",
   "9eaae4f44b451990": "Samples",
   "9eae463720500113": "Stored on the server.",
@@ -13937,6 +13960,7 @@
   "9effa1e1443e2ecd": "This workbook contains invalid worksheet structure.",
   "9f06f839d33cb550": ["More actions for ", ["name"]],
   "9f08e4bc38784043": ["Cancel ", ["title"], "? Its agents stop and the run cannot be resumed."],
+  "9f09c8b236bb151d": "This file is stored compressed and cannot be previewed.",
   "9f12d507f01db6a8": ["Reconnect ", ["environment"], " before reverting checkpoints."],
   "9f1635a2f4fa4dad": [
     [
@@ -14504,6 +14528,7 @@
   "a4f43ec3d6dbdef6": "Auto",
   "a4f50c37343a8f52": "Still transcribing",
   "a4f79a86f16abbaf": "Voice transcription is not prepared.",
+  "a50be788ea7f39dd": "This sheet has values beyond the previewed columns.",
   "a50d607b7b8b5313": "speech voice transcript cleanup provider model post-processing",
   "a50ebf873ed7e8af": [
     [
@@ -18104,6 +18129,7 @@
   "cdf3e0b86fa4f6c9": ["Hold ", ["shortcut"], " or press twice to quit"],
   "cdf83c4264ef2b11": "Could not parse this file.",
   "ce00692a2d8e4fd6": "Native process monitor",
+  "ce02217e83bceb77": "This disk image is damaged.",
   "ce06f2664d54ec51": ["Model slugs must be ", ["max"], " characters or less."],
   "ce090394867122c2": "Leave without saving? Your changes to this file are lost.",
   "ce0cbeabf2f6e711": "Nothing stashed yet.",
@@ -19869,6 +19895,7 @@
     " conversation"
   ],
   "e17ba6374844e402": "Paused by \"Pause all tasks\". Switch a task on to resume just that one.",
+  "e18015e452847023": "Previews support disk images with an HFS+ volume.",
   "e18b319fd0e2ab91": "Tu",
   "e18c29458a24c692": "A queued message can't move to a side chat. Remove /side or /btw to save it.",
   "e18c3d2e1e493789": "Could not configure ACP provider",

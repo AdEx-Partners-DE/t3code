@@ -521,6 +521,14 @@
   "0694e0e11af3b700": "Spara kortkommando",
   "06982c843603cbbf": "Visa elementramar ovanpå",
   "06a651fec1e45057": ["Kunde inte kontrollera T3 Connect: ", ["detail"]],
+  "06a8cac168bb5f7d": [
+    "Inga aktiva trådar på ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Trådar i andra miljöer kan inte länkas här."
+  ],
   "06aefab4ead61303": "Kunde inte godkänna arbetsflöden",
   "06b27eebdd3f33be": "Kunde inte öppna mappväljaren",
   "06b52c7c27f85367": "Slack-mall",
@@ -682,6 +690,7 @@
   "08d3a0126b505350": "Antal",
   "08dfe6dcf5ae8c40": "Använd en specifik utcheckning",
   "08e2a3703f431839": "Återställ kontrast till standard",
+  "08ec49219b8af68b": "Att lista den här skivavbilden kräver mer än 128 MB data.",
   "08edaeb8f59af541": ["Inte autentiserad · ", ["method"]],
   "08ee131f304c3cfa": "Commit",
   "08f25beb431e8577": "Anslut enheter",
@@ -2971,6 +2980,14 @@
   "24f2dbfdf9fed41a": "Kloning är inte tillgänglig",
   "2509339fe338e38f": "tummen ner",
   "250a9fc4b7e8bbda": "beta arbetsflöde workflow beständiga körningar automatisering steg schema webhook mapp",
+  "250b26e22ab65d29": [
+    "Inga matchande aktiva trådar på ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Trådar i andra miljöer kan inte länkas här."
+  ],
   "2511766c65226760": "Förbereder",
   "251dfec07b7c3612": "Den här drivrutinen har ingen obligatorisk konfiguration. Du kan lägga till instansen nu.",
   "2525b77b189c24a5": [
@@ -3575,6 +3592,7 @@
   "2c2b437431e4cd1d": "Inga leverantörer tillgängliga",
   "2c327b876f8db32d": "Pause queues",
   "2c451ef753d87b29": "Kontrollera åtkomst innan du sparar",
+  "2c50aed59a4f08c7": [["value"], " min"],
   "2c55e87df6e25a97": ["Kapitel ", ["page"], " av ", ["count"]],
   "2c5ad3233c3687d6": "Inloggad",
   "2c5c798252f91fdc": "Lägg till",
@@ -4193,6 +4211,7 @@
     ]
   ],
   "32906eedaf3f26c6": ["Stoppa ", ["name"]],
+  "329513aa4f6f5551": "Den här skivavbilden använder ett komprimeringsformat som inte kan förhandsvisas. Zlib- och ADC-avbilder stöds.",
   "32a5200d4ae4d47d": "Lördag",
   "32ba54fde0d97929": "Karta",
   "32c32aa9d218981f": "Chattbredd",
@@ -6239,6 +6258,7 @@
   "4740c38b2edd194d": "Endast läsning. De här subagenterna kan inte ta emot meddelanden.",
   "474774458cbb272c": "Adress",
   "474db3fce8eb73f9": "Uppdateringar",
+  "4759a926847895e6": "Den här skivavbilden innehåller fler än 100 000 poster.",
   "47618e124a8c9437": ["försöker igen själv om ", ["duration"]],
   "4764ea56fa675e1b": "Sök i tråden",
   "476a92fc75aeca50": "Det gick inte att kopiera grennamnet",
@@ -10619,6 +10639,7 @@
   ],
   "77c7740b0f77268b": ["Alias för ", ["term"]],
   "77cf0dd437e97fc8": ["T3 Code på ", ["host"]],
+  "77d412cf9a4857cc": "Den här skivavbilden är krypterad.",
   "77db329b7ed9ed27": "Läser in commit...",
   "77dce8bc4cb85009": "Bläddra bland modeller efter språk",
   "77dfbefcf82a7a2e": "Behörighetsbegäran",
@@ -11408,6 +11429,7 @@
   "7fd226b539c077b0": "Tillgänglighetsdata",
   "7fd44b542a653a6b": "Mörkt",
   "7fd508716da071e1": "Komprimera inaktiva trådar",
+  "7fd6e543b3d475d1": [["value"], " tim"],
   "7fd704ecd22e0262": "Det gick inte att rensa målet.",
   "7fe127faedc0decb": "Används av alla som dikterar i den här miljön.",
   "7fe7519ff2e6ca4a": "Uppladdningen fick timeout",
@@ -13982,6 +14004,7 @@
   "9e804a6f336ca577": "Godkännande begärt",
   "9e8470dfcf1004d6": "Markera tråden som klar",
   "9e8b725de0072098": "Inloggad som",
+  "9e9790c111ff47b6": "Den här skivavbilden använder APFS, som ännu inte kan förhandsvisas.",
   "9e9ada12d7c7276a": "Röstinmatning är inte tillgänglig",
   "9eaae4f44b451990": "Sampel",
   "9eae463720500113": "Lagras på servern.",
@@ -14031,6 +14054,7 @@
     ["title"],
     "? Dess agenter stoppas och körningen kan inte återupptas."
   ],
+  "9f09c8b236bb151d": "Den här filen är lagrad komprimerad och kan inte förhandsvisas.",
   "9f12d507f01db6a8": ["Återanslut ", ["environment"], " innan du återställer kontrollpunkter."],
   "9f1635a2f4fa4dad": [
     [
@@ -14597,6 +14621,7 @@
   "a4f43ec3d6dbdef6": "Auto",
   "a4f50c37343a8f52": "Transkriberar fortfarande",
   "a4f79a86f16abbaf": "Rösttranskribering är inte förberedd.",
+  "a50be788ea7f39dd": "Det här bladet har värden utanför kolumnerna i förhandsvisningen.",
   "a50d607b7b8b5313": "tal röst transkription rensning leverantör modell efterbearbetning",
   "a50ebf873ed7e8af": [
     [
@@ -18229,6 +18254,7 @@
   "cdf3e0b86fa4f6c9": ["Håll ned ", ["shortcut"], " eller tryck två gånger för att avsluta"],
   "cdf83c4264ef2b11": "Kunde inte tolka den här filen.",
   "ce00692a2d8e4fd6": "Inbyggd processövervakare",
+  "ce02217e83bceb77": "Den här skivavbilden är skadad.",
   "ce06f2664d54ec51": ["Modell-slugs får vara högst ", ["max"], " tecken."],
   "ce090394867122c2": "Lämna utan att spara? Dina ändringar i filen går förlorade.",
   "ce0cbeabf2f6e711": "Inget undanlagt än.",
@@ -20009,6 +20035,7 @@
     ]
   ],
   "e17ba6374844e402": "Paused by \"Pause all tasks\". Switch a task on to resume just that one.",
+  "e18015e452847023": "Förhandsvisningen stöder skivavbilder med en HFS+-volym.",
   "e18b319fd0e2ab91": "Ti",
   "e18c29458a24c692": "Ett köat meddelande kan inte flyttas till en sidochatt. Ta bort /side eller /btw för att spara det.",
   "e18c3d2e1e493789": "Kunde inte konfigurera ACP-leverantören",

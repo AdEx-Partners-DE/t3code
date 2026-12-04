@@ -524,6 +524,14 @@
   "0694e0e11af3b700": "Guardar atajo",
   "06982c843603cbbf": "Superponer los marcos de los elementos",
   "06a651fec1e45057": ["No se pudo comprobar T3 Connect: ", ["detail"]],
+  "06a8cac168bb5f7d": [
+    "No hay hilos activos en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Los hilos de otros entornos no se pueden vincular aquí."
+  ],
   "06aefab4ead61303": "No se pudieron aprobar los flujos de trabajo",
   "06b27eebdd3f33be": "No se pudo abrir el selector de carpetas",
   "06b52c7c27f85367": "Plantilla de Slack",
@@ -681,6 +689,7 @@
   "08d3a0126b505350": "Recuento",
   "08dfe6dcf5ae8c40": "Usar un checkout concreto",
   "08e2a3703f431839": "Restablecer el contraste al valor predeterminado",
+  "08ec49219b8af68b": "Para listar esta imagen de disco se necesitan más de 128 MB de datos.",
   "08edaeb8f59af541": ["No autenticado · ", ["method"]],
   "08ee131f304c3cfa": "Commit",
   "08f25beb431e8577": "Conectar dispositivos",
@@ -2983,6 +2992,14 @@
   "24f2dbfdf9fed41a": "Clonación no disponible",
   "2509339fe338e38f": "pulgar abajo",
   "250a9fc4b7e8bbda": "beta flujo de trabajo workflow ejecuciones duraderas automatización pasos programación webhook carpeta",
+  "250b26e22ab65d29": [
+    "No se encontraron hilos activos que coincidan con la búsqueda en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Los hilos de otros entornos no se pueden vincular aquí."
+  ],
   "2511766c65226760": "Preparando",
   "251dfec07b7c3612": "Este driver no tiene configuración obligatoria. Puedes añadir la instancia ahora.",
   "2525b77b189c24a5": [
@@ -3583,6 +3600,7 @@
   "2c2b437431e4cd1d": "No hay proveedores disponibles",
   "2c327b876f8db32d": "Pause queues",
   "2c451ef753d87b29": "Comprobar el acceso antes de guardar",
+  "2c50aed59a4f08c7": [["value"], " min"],
   "2c55e87df6e25a97": ["Capítulo ", ["page"], " de ", ["count"]],
   "2c5ad3233c3687d6": "Sesión iniciada",
   "2c5c798252f91fdc": "Añadir",
@@ -4204,6 +4222,7 @@
     ]
   ],
   "32906eedaf3f26c6": ["Detener ", ["name"]],
+  "329513aa4f6f5551": "Esta imagen de disco usa un formato de compresión que no se puede previsualizar. Se admiten imágenes zlib y ADC.",
   "32a5200d4ae4d47d": "Sábado",
   "32ba54fde0d97929": "Mapa",
   "32c32aa9d218981f": "Ancho del chat",
@@ -6274,6 +6293,7 @@
   "4740c38b2edd194d": "Solo lectura. Estos subagentes no pueden recibir mensajes.",
   "474774458cbb272c": "Dirección",
   "474db3fce8eb73f9": "Actualizaciones",
+  "4759a926847895e6": "Esta imagen de disco contiene más de 100.000 entradas.",
   "47618e124a8c9437": ["lo reintenta sola en ", ["duration"]],
   "4764ea56fa675e1b": "Buscar en el hilo",
   "476a92fc75aeca50": "No se pudo copiar el nombre de la rama",
@@ -10691,6 +10711,7 @@
   ],
   "77c7740b0f77268b": ["Alias de ", ["term"]],
   "77cf0dd437e97fc8": ["T3 Code en ", ["host"]],
+  "77d412cf9a4857cc": "Esta imagen de disco está cifrada.",
   "77db329b7ed9ed27": "Cargando commit...",
   "77dce8bc4cb85009": "Explorar modelos por idioma",
   "77dfbefcf82a7a2e": "Solicitud de permiso",
@@ -11485,6 +11506,7 @@
   "7fd226b539c077b0": "Datos de accesibilidad",
   "7fd44b542a653a6b": "Oscuro",
   "7fd508716da071e1": "Compactar hilos inactivos",
+  "7fd6e543b3d475d1": [["value"], " h"],
   "7fd704ecd22e0262": "No se pudo borrar el objetivo.",
   "7fe127faedc0decb": "Lo usan todos los que dictan en este entorno.",
   "7fe7519ff2e6ca4a": "Se agotó el tiempo de la subida",
@@ -14064,6 +14086,7 @@
   "9e804a6f336ca577": "Aprobación solicitada",
   "9e8470dfcf1004d6": "Resolver hilo",
   "9e8b725de0072098": "Sesión iniciada como",
+  "9e9790c111ff47b6": "Esta imagen de disco usa APFS, que aún no se puede previsualizar.",
   "9e9ada12d7c7276a": "La entrada de voz no está disponible",
   "9eaae4f44b451990": "Muestras",
   "9eae463720500113": "Guardado en el servidor.",
@@ -14113,6 +14136,7 @@
     ["title"],
     "? Sus agentes se detienen y la ejecución no se podrá reanudar."
   ],
+  "9f09c8b236bb151d": "Este archivo está almacenado comprimido y no se puede previsualizar.",
   "9f12d507f01db6a8": [
     "Vuelve a conectar ",
     ["environment"],
@@ -14682,6 +14706,7 @@
   "a4f43ec3d6dbdef6": "Automático",
   "a4f50c37343a8f52": "Aún transcribiendo",
   "a4f79a86f16abbaf": "La transcripción de voz no está preparada.",
+  "a50be788ea7f39dd": "Esta hoja tiene valores más allá de las columnas mostradas en la vista previa.",
   "a50d607b7b8b5313": "voz habla transcripción limpieza proveedor modelo posprocesamiento",
   "a50ebf873ed7e8af": [
     [
@@ -18349,6 +18374,7 @@
   "cdf3e0b86fa4f6c9": ["Mantén pulsado ", ["shortcut"], " o púlsalo dos veces para salir"],
   "cdf83c4264ef2b11": "No se pudo analizar este archivo.",
   "ce00692a2d8e4fd6": "Monitor de procesos nativo",
+  "ce02217e83bceb77": "Esta imagen de disco está dañada.",
   "ce06f2664d54ec51": ["Los slugs de modelo deben tener ", ["max"], " caracteres o menos."],
   "ce090394867122c2": "¿Salir sin guardar? Se perderán tus cambios en este archivo.",
   "ce0cbeabf2f6e711": "Aún no hay nada en el stash.",
@@ -20123,6 +20149,7 @@
     ]
   ],
   "e17ba6374844e402": "Paused by \"Pause all tasks\". Switch a task on to resume just that one.",
+  "e18015e452847023": "La vista previa admite imágenes de disco con un volumen HFS+.",
   "e18b319fd0e2ab91": "Ma",
   "e18c29458a24c692": "Un mensaje en cola no puede pasar a un chat lateral. Quita /side o /btw para guardarlo.",
   "e18c3d2e1e493789": "No se pudo configurar el proveedor ACP",
