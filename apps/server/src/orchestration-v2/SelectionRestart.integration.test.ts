@@ -1,7 +1,7 @@
+import { EventId, ProviderSessionId } from "@t3tools/contracts";
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
-  EventId,
   MessageId,
   type ModelSelection,
   type OrchestrationV2ProviderCapabilities,
@@ -11,7 +11,6 @@ import {
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
-  ProviderSessionId,
   ProviderThreadId,
   ProviderTurnId,
   type RunId,
@@ -158,13 +157,14 @@ const initialSelection = {
   instanceId: providerInstanceId,
   model: "restart-model-a",
 } satisfies ModelSelection;
-const replacementSelection = {
-  instanceId: providerInstanceId,
-  model: "restart-model-b",
-} satisfies ModelSelection;
 const seedSelection = {
   instanceId: providerInstanceId,
   model: "seed-model",
+} satisfies ModelSelection;
+
+const replacementSelection = {
+  instanceId: providerInstanceId,
+  model: "restart-model-b",
 } satisfies ModelSelection;
 const modelSwitches = (projection: OrchestrationV2ThreadProjection) =>
   projection.turnItems.flatMap((item) =>

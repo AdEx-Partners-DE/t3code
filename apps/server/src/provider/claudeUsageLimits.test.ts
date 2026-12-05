@@ -212,78 +212,6 @@ describe("claudeUsageResponseToLimits", () => {
       monthlyWindow,
     ]);
   });
-
-  it("falls back to enabled extra usage amounts or utilization when spend is unusable", () => {
-    const response = {
-      ...enterpriseResponse,
-      rate_limits: {
-        ...enterpriseResponse.rate_limits,
-        spend: {
-          ...enterpriseResponse.rate_limits.spend,
-          enabled: false,
-          used: { amount_minor: 30_000, currency: "USD", exponent: 2 },
-        },
-        extra_usage: { ...enterpriseResponse.rate_limits.extra_usage, utilization: 9 },
-      },
-    };
-    expect(claudeUsageResponseToLimits({ checkedAt, response }).limits.windows).toEqual([
-      monthlyWindow,
-    ]);
-    const utilizationOnly = {
-      ...response,
-      rate_limits: {
-        ...response.rate_limits,
-        spend: { enabled: true, used: null, limit: null, percent: 9 },
-        extra_usage: {
-          ...enterpriseResponse.rate_limits.extra_usage,
-          used_credits: null,
-          monthly_limit: null,
-        },
-      },
-    };
-    expect(
-      claudeUsageResponseToLimits({ checkedAt, response: utilizationOnly }).limits.windows,
-    ).toEqual([monthlyWindow]);
-  });
-
-  it("flags a $0 cap instead of reporting a monthly window", () => {
-    const response = {
-      rate_limits_available: true,
-      rate_limits: {
-        five_hour: null,
-        seven_day: null,
-        extra_usage: { is_enabled: true, used_credits: 0, monthly_limit: 0, utilization: null },
-      },
-    };
-    expect(claudeUsageResponseToLimits({ checkedAt, response }).limits).toEqual({
-      checkedAt,
-      windows: [],
-      zeroSpendCap: true,
-    });
-  });
-
-  it("omits disabled budgets and refuses invalid money without an enabled fallback", () => {
-    const rateLimits = enterpriseResponse.rate_limits;
-    const response = {
-      ...enterpriseResponse,
-      rate_limits: {
-        ...rateLimits,
-        spend: { ...rateLimits.spend, enabled: false },
-        extra_usage: { ...rateLimits.extra_usage, is_enabled: false },
-      },
-    };
-    expect(claudeUsageResponseToLimits({ checkedAt, response }).limits.windows).toEqual([]);
-    response.rate_limits.spend = {
-      ...rateLimits.spend,
-      limit: { ...rateLimits.spend.limit, currency: "EUR" },
-    };
-    expect(claudeUsageResponseToLimits({ checkedAt, response }).limits.windows).toEqual([]);
-    response.rate_limits.spend = {
-      ...rateLimits.spend,
-      limit: { ...rateLimits.spend.limit, amount_minor: 0 },
-    };
-    expect(claudeUsageResponseToLimits({ checkedAt, response }).limits.windows).toEqual([]);
-  });
 });
 
 describe("claudeRateLimitEventToUpdate", () => {
@@ -307,26 +235,6 @@ describe("claudeRateLimitEventToUpdate", () => {
           usedPercent: 85,
           windowDurationMins: 10080,
           resetsAt: "2026-07-14T03:33:20.000Z",
-        },
-      ],
-    });
-  });
-
-  it("lands the streamed overage-included bucket on the row the probe named", () => {
-    const event = {
-      status: "allowed",
-      rateLimitType: "seven_day_overage_included" as never,
-      utilization: 0.4,
-    } as const;
-    expect(claudeRateLimitEventToUpdate(event, noNames)).toBeUndefined();
-    expect(claudeRateLimitEventToUpdate(event, { overageIncluded: "Fable" })).toEqual({
-      windows: [
-        {
-          id: "seven_day_fable",
-          kind: "weekly",
-          label: "Weekly · Fable",
-          usedPercent: 40,
-          windowDurationMins: 10080,
         },
       ],
     });

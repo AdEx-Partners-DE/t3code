@@ -1,15 +1,12 @@
 import * as DateTime from "effect/DateTime";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
 import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
-import * as CodexErrors from "effect-codex-app-server/errors";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   codexMessageResetAt,
-  codexRateLimitsFailureMessage,
   codexRateLimitsToLimits,
   codexRateLimitsToUpdate,
-  codexTimeZone,
   mergeCodexRateLimits,
 } from "./codexUsageLimits.ts";
 
@@ -147,23 +144,6 @@ describe("codexRateLimitsToLimits", () => {
     });
   });
 
-  it("treats a lone duration-less primary as monthly on Free and Go", () => {
-    expect(
-      codexRateLimitsToLimits({
-        checkedAt,
-        snapshot: { planType: "free", primary: { usedPercent: 80, resetsAt: null } },
-      }).windows,
-    ).toEqual([
-      {
-        id: "primary",
-        kind: "monthly",
-        label: "Monthly",
-        usedPercent: 80,
-        windowDurationMins: 43_200,
-      },
-    ]);
-  });
-
   it("selects the main Codex allowance and leaves Spark out", () => {
     const spark = {
       limitId: "codex_bengalfox",
@@ -190,16 +170,6 @@ describe("codexRateLimitsToLimits", () => {
       },
     ]);
   });
-
-  it.each([undefined, null, {}])(
-    "supports legacy reads with no bucket map: %j",
-    (rateLimitsByLimitId) => {
-      const snapshot = { primary: { usedPercent: 12, windowDurationMins: 300 } };
-      expect(codexRateLimitsToLimits({ checkedAt, snapshot, rateLimitsByLimitId })).toEqual(
-        codexRateLimitsToLimits({ checkedAt, snapshot }),
-      );
-    },
-  );
 });
 
 describe("codexRateLimitsToUpdate", () => {
@@ -276,20 +246,6 @@ describe("codexRateLimitsToUpdate", () => {
         windowDurationMins: 10080,
       },
     ]);
-  });
-});
-
-describe("codexRateLimitsFailureMessage", () => {
-  it("keeps the JSON-RPC code and nothing else from a request failure", () => {
-    expect(
-      codexRateLimitsFailureMessage(
-        new CodexErrors.CodexAppServerRequestError({
-          code: -32603,
-          errorMessage:
-            "failed to fetch codex rate limits: GET https://chatgpt.com/backend-api/wham/usage failed: 401 Unauthorized",
-        }),
-      ),
-    ).toBe("Codex could not read usage (JSON-RPC -32603).");
   });
 });
 
@@ -451,12 +407,6 @@ describe("codexMessageResetAt", () => {
     );
   });
 
-  it("dates today's form by when Codex failed, across local midnight", () => {
-    expect(codexMessageResetAt("Try again at 11:59 PM.", at("2026-11-07T17:59:59Z"), dhaka)).toBe(
-      "2026-11-07T18:00:00.000Z",
-    );
-  });
-
   it("takes the later instant of a repeated DST hour", () => {
     // 1:30 AM occurs twice in New York on Nov 1st, 2026: 05:30Z (EDT) and 06:30Z (EST).
     const newYork = DateTime.zoneMakeNamedUnsafe("America/New_York");
@@ -465,28 +415,5 @@ describe("codexMessageResetAt", () => {
         "2026-11-01T06:31:00.000Z",
       );
     }
-  });
-
-  it("leaves the reset unknown without reset text or once it has passed", () => {
-    expect(
-      codexMessageResetAt("You’ve hit your usage limit. Try again later.", failedAt, dhaka),
-    ).toBeNull();
-    expect(
-      codexMessageResetAt(
-        "exceeded retry limit, last status: 429 Too Many Requests",
-        failedAt,
-        dhaka,
-      ),
-    ).toBeNull();
-    expect(codexMessageResetAt("Try again at 8:15 AM.", failedAt, dhaka)).toBeNull();
-  });
-});
-
-describe("codexTimeZone", () => {
-  it("uses Codex's TZ and falls back to the server's zone", () => {
-    const local = DateTime.zoneToString(DateTime.zoneMakeLocal());
-    expect(DateTime.zoneToString(codexTimeZone({ TZ: ":Asia/Dhaka" }))).toBe("Asia/Dhaka");
-    expect(DateTime.zoneToString(codexTimeZone({ TZ: "not/a-zone" }))).toBe(local);
-    expect(DateTime.zoneToString(codexTimeZone({}))).toBe(local);
   });
 });

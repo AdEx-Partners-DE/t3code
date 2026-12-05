@@ -79,7 +79,12 @@ import {
 import { recordDecision } from "../decisionLog.ts";
 import { currentUpdateHold } from "./updateHold.ts";
 import { latestRootProviderFailure } from "@t3tools/shared/orchestrationV2ThreadError";
-import { isMissedFixedTimeRun, isSameSchedule, nextScheduledRunAt } from "./Schedule.ts";
+import {
+  currentFixedTimeSlot,
+  isMissedFixedTimeRun,
+  isSameSchedule,
+  nextScheduledRunAt,
+} from "./Schedule.ts";
 import {
   redactHeaders,
   redactQuery,
@@ -105,6 +110,8 @@ export const WEBHOOK_ROUTE_PREFIX = "/api/hooks";
 /** The task a create carrying this idempotency key writes, and rewrites when the key is replayed. */
 export const scheduledTaskIdForCommand = (commandId: CommandId) =>
   ScheduledTaskId.make(`scheduled-task:${commandId}`);
+const directRunFireKey = (taskId: ScheduledTaskId, startedAt: DateTime.DateTime, trigger: string) =>
+  `${taskId}:${DateTime.toEpochMillis(startedAt)}:${trigger}`;
 const isScheduledTaskError = Schema.is(ScheduledTaskError);
 // The model override and scheduler meet through Orchestrator during module initialization.
 const isOrchestratorDispatchError = Schema.is(Schema.suspend(() => OrchestratorDispatchError));
@@ -1226,6 +1233,7 @@ export const layer = Layer.effect(
         readonly prompt: string;
         readonly dispatched: Ref.Ref<boolean>;
       },
+      slot?: DateTime.DateTime,
     ) {
       if (trigger !== "manual" && (yield* isHeldByPause(task.id))) {
         if (webhook !== undefined) {
@@ -1306,7 +1314,10 @@ export const layer = Layer.effect(
           trigger === "scheduled" &&
           (!active.enabled ||
             Option.isNone(parsedNextRunAt) ||
-            DateTime.toEpochMillis(parsedNextRunAt.value) > DateTime.toEpochMillis(startedAt))
+            DateTime.toEpochMillis(parsedNextRunAt.value) > DateTime.toEpochMillis(startedAt) ||
+            // The clock can step back after the poll picked a later slot for a missed one.
+            (slot !== undefined &&
+              DateTime.toEpochMillis(slot) > DateTime.toEpochMillis(startedAt)))
         ) {
           return { task: active, threadId: null, dispatchFailed: false };
         }
@@ -1366,7 +1377,7 @@ export const layer = Layer.effect(
 
         const fireKey =
           webhook === undefined
-            ? `${active.id}:${DateTime.toEpochMillis(startedAt)}:${trigger}`
+            ? directRunFireKey(active.id, startedAt, trigger)
             : `${active.id}:webhook:${webhook.deliveryId}`;
         const commandId = CommandId.make(`scheduled-task:${fireKey}`);
         const messageId = MessageId.make(`${SCHEDULED_MESSAGE_ID_PREFIX}${fireKey}`);
@@ -1644,11 +1655,17 @@ export const layer = Layer.effect(
           task.nextRunAt === null ? [] : [{ task, dueAt: DateTime.makeUnsafe(task.nextRunAt) }],
         );
         // Moving a missed fixed-time run on starts nothing, so all of them go at once.
-        const missed = due.filter(({ task, dueAt }) =>
-          isMissedFixedTimeRun(task.schedule, dueAt, now),
-        );
-        const startable = due.filter(
-          ({ task, dueAt }) => !isMissedFixedTimeRun(task.schedule, dueAt, now),
+        // A missed slot does not skip a later one the server is back in time for.
+        const resolved = due.map(({ task, dueAt }) => ({
+          task,
+          dueAt,
+          slot: isMissedFixedTimeRun(task.schedule, dueAt, now)
+            ? currentFixedTimeSlot(task.schedule, now)
+            : dueAt,
+        }));
+        const missed = resolved.filter((entry) => entry.slot === null);
+        const startable = resolved.filter(
+          (entry): entry is typeof entry & { slot: DateTime.Utc } => entry.slot !== null,
         );
         const starting = dueTasksToStartNow(startable, yield* Ref.get(lastScheduledStartMs), nowMs);
         if (starting.length < startable.length && starting.length > 0) {
@@ -1665,7 +1682,10 @@ export const layer = Layer.effect(
                 "Missed a scheduled run because the server was not running at that time.",
               ),
             })),
-            ...starting.map(({ task }) => ({ task, effect: runTask(task, "scheduled") })),
+            ...starting.map(({ task, slot }) => ({
+              task,
+              effect: runTask(task, "scheduled", undefined, slot),
+            })),
           ],
           ({ task, effect }) =>
             Effect.suspend(() => effect).pipe(
@@ -1690,13 +1710,46 @@ export const layer = Layer.effect(
           Effect.gen(function* () {
             const decoded = yield* Effect.result(decodeRow(row));
             if (Result.isSuccess(decoded)) {
+              const task = decoded.success;
+              const slot = task.enabled ? currentFixedTimeSlot(task.schedule, now) : null;
+              const startedAt =
+                task.lastRunAt === null ? Option.none() : DateTime.make(task.lastRunAt);
+              // A slot still on time that came after the interrupted run started was never sent.
+              const next =
+                slot !== null &&
+                Option.isSome(startedAt) &&
+                DateTime.toEpochMillis(startedAt.value) < DateTime.toEpochMillis(slot)
+                  ? iso(slot)
+                  : nextRunAfterRun(task, now);
+              // A one-time run counts from its start, so an interrupted one has no next run.
+              // Its dispatch is committed with an accepted receipt; without one, run it again.
+              const runAt =
+                next === null && task.enabled && task.schedule.type === "once"
+                  ? DateTime.make(task.schedule.runAt)
+                  : Option.none();
+              const retry =
+                Option.isSome(runAt) &&
+                Option.isSome(startedAt) &&
+                (yield* sql`
+                  SELECT 1 FROM orchestration_command_receipts
+                  WHERE status = 'accepted' AND command_id IN ${sql.in(
+                    ["scheduled", "manual"].map(
+                      (trigger) =>
+                        `scheduled-task:${directRunFireKey(task.id, startedAt.value, trigger)}`,
+                    ),
+                  )}
+                `.pipe(
+                  NodeSqliteClient.readOnly,
+                  Effect.map((rows) => rows.length === 0),
+                  Effect.orElseSucceed(() => false),
+                ));
               yield* sql`
                 UPDATE scheduled_tasks
                 SET last_run_status = 'failed',
                     last_run_error = 'Run was interrupted by a server restart.',
-                    next_run_at = ${nextRunAfterRun(decoded.success, now)},
+                    next_run_at = ${retry && Option.isSome(runAt) ? iso(runAt.value) : next},
                     updated_at = ${iso(now)},
-                    run_count = run_count + CASE WHEN EXISTS (
+                    run_count = run_count + CASE WHEN ${retry ? 1 : 0} = 1 THEN 0 WHEN EXISTS (
                       SELECT 1 FROM scheduled_task_webhook_pending
                       WHERE task_id IS ${row.task_id} AND state = 'running'
                         AND delivery_id = scheduled_tasks.last_run_webhook_delivery_id
