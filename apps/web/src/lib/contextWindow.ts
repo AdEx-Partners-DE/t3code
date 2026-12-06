@@ -4,7 +4,23 @@ import type {
   OrchestrationV2RunAttempt,
 } from "@t3tools/contracts";
 
-export function formatContextWindowTokens(value: number | null): string {
+const formats = new Map<string, Intl.NumberFormat>();
+
+function formatFraction(value: number, locale: string | undefined): string {
+  const key = locale ?? "";
+  let format = formats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false });
+    formats.set(key, format);
+  }
+  return format.format(value);
+}
+
+// Callers pass `useFormattingLocale()` so the React Compiler re-formats on a language switch.
+export function formatContextWindowTokens(
+  value: number | null,
+  locale: string | undefined,
+): string {
   if (value === null || !Number.isFinite(value)) {
     return "0";
   }
@@ -12,12 +28,12 @@ export function formatContextWindowTokens(value: number | null): string {
     return `${Math.round(value)}`;
   }
   if (value < 10_000) {
-    return `${Math.round(value / 100) / 10}k`;
+    return `${formatFraction(Math.round(value / 100) / 10, locale)}k`;
   }
   if (value < 999_500) {
     return `${Math.round(value / 1_000)}k`;
   }
-  return `${Math.round(value / 100_000) / 10}m`;
+  return `${formatFraction(Math.round(value / 100_000) / 10, locale)}m`;
 }
 
 /** How full the context was when a run ended. */
@@ -58,10 +74,14 @@ export function contextUsageByRun(
   );
 }
 
-/** "Context 412k of 1M (41%)", or without the share when the limit is unknown. */
-export function formatRunContextUsage(usage: RunContextUsage): string {
-  const used = formatContextWindowTokens(usage.usedTokens);
-  if (usage.maxTokens === null || usage.maxTokens <= 0) return `Context ${used}`;
+/** "Context 412k of 1m (41%)", or without the share when the limit is unknown. */
+export function formatRunContextUsage(usage: RunContextUsage, locale?: string): string {
+  const used = formatContextWindowTokens(usage.usedTokens, locale);
+  if (usage.maxTokens === null || usage.maxTokens <= 0) {
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- fork-only turn telemetry label
+    return `Context ${used}`;
+  }
   const share = Math.round((usage.usedTokens / usage.maxTokens) * 100);
-  return `Context ${used} of ${formatContextWindowTokens(usage.maxTokens)} (${share}%)`;
+  // oxlint-disable-next-line t3code/no-untranslated-copy -- fork-only turn telemetry label
+  return `Context ${used} of ${formatContextWindowTokens(usage.maxTokens, locale)} (${share}%)`;
 }
