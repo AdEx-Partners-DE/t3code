@@ -132,7 +132,6 @@ describe("resolveTimelineMinimapPreview", () => {
       "The cache misses on a cold start. Where do README.md and math.ts cover this?",
     );
   });
-
   it("runs a tight list item's inline text together, as in a paragraph", () => {
     const preview = resolveTimelineMinimapPreview({
       id: "turn-1",
@@ -188,5 +187,16 @@ describe("resolveTimelineMinimapPreview", () => {
       failed: false,
     });
     expect(preview?.userText).toBe("Fix <Button> focus and Promise<string> handling in a thread");
+  });
+
+  it("keeps single tildes as the user message bubble shows them", () => {
+    const preview = resolveTimelineMinimapPreview({
+      id: "turn-1",
+      rowIndex: 0,
+      userText: "Deploy takes 2~3 days, review 4~5 days",
+      assistantText: null,
+      failed: false,
+    });
+    expect(preview?.userText).toBe("Deploy takes 2~3 days, review 4~5 days");
   });
 });

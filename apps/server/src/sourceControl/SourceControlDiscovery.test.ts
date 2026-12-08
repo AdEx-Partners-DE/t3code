@@ -334,7 +334,7 @@ const makeCachingDiscoveryTest = (gate?: {
     Layer.provide(Layer.mock(VcsProcess.VcsProcess)(processMock)),
     Layer.provide(
       Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
-        resolveLink: () => undefined,
+        resolveLink: () => Effect.undefined,
         discover: Effect.succeed([]),
       }),
     ),

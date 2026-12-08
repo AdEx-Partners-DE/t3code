@@ -302,6 +302,7 @@ export function layerWithRegistry<Error>(
     readonly continueThreadsAfterServerUpdate?: boolean;
     // The environment-wide pause of every thread's queue.
     readonly threadQueuesPaused?: boolean;
+    readonly threadGroupsEnabled?: boolean;
     /** Lets a test hold a projection read open to order concurrent dispatches. */
     readonly wrapProjectionStore?: (
       store: ProjectionStore.ProjectionStoreV2Shape,
@@ -368,6 +369,9 @@ export function layerWithRegistry<Error>(
           ...(options.threadQueuesPaused === undefined
             ? {}
             : { threadQueuesPaused: options.threadQueuesPaused }),
+          ...(options.threadGroupsEnabled === undefined
+            ? {}
+            : { threadGroupsEnabled: options.threadGroupsEnabled }),
         },
         policy.summary,
       ),
