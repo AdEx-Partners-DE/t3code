@@ -59,6 +59,9 @@ export function scheduleDraftForTask(task: Pick<ScheduledTask, "schedule">): Sch
           ? [...new Set(task.schedule.weekdays)].sort((a, b) => a - b)
           : [0, 1, 2, 3, 4, 5, 6],
       };
+    // No editor for idle tasks here yet; they are created and changed by agents.
+    case "idle":
+      return DEFAULT_SCHEDULE;
     case "once":
       return { ...DEFAULT_SCHEDULE, mode: "once", runAt: task.schedule.runAt };
     case "interval":
@@ -230,6 +233,11 @@ export function describeSchedule(
   locale: string,
 ): string {
   if (task.schedule.type === "webhook") return resolve(msg("On webhook"));
+  if (task.schedule.type === "idle") {
+    return resolve(
+      msg`When idle, ${{ used: task.schedule.runsUsed ?? 0 }} of ${{ max: task.schedule.maxRuns }} runs used`,
+    );
+  }
   if (task.schedule.type === "once") {
     const runAt = new Date(task.schedule.runAt);
     return resolve(
