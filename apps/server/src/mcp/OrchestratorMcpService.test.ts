@@ -501,6 +501,7 @@ describe("OrchestratorMcpService", () => {
           list: () => Effect.succeed([]),
         }),
         Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
+        Layer.mock(GitWorkflow.GitWorkflowService)({}),
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(RemoteDelegation.RemoteDelegation)({}),
         Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
@@ -1434,6 +1435,7 @@ describe("OrchestratorMcpService provider resolution", () => {
         ]),
         adapterRegistryLayer([codexInstanceId]),
         Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
+        Layer.mock(GitWorkflow.GitWorkflowService)({}),
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(RemoteDelegation.RemoteDelegation)({}),
         Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
@@ -1564,6 +1566,7 @@ describe("OrchestratorMcpService provider resolution", () => {
         ]),
         adapterRegistryLayer([codexInstanceId]),
         Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
+        Layer.mock(GitWorkflow.GitWorkflowService)({}),
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(RemoteDelegation.RemoteDelegation)({}),
         Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
@@ -1685,6 +1688,7 @@ describe("OrchestratorMcpService provider resolution", () => {
         providerRegistryLayer([]),
         adapterRegistryLayer([]),
         Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
+        Layer.mock(GitWorkflow.GitWorkflowService)({}),
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(RemoteDelegation.RemoteDelegation)({}),
         Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
@@ -2454,6 +2458,63 @@ describe("OrchestratorMcpService provider resolution", () => {
           );
         }).pipe(Effect.provide(layerOrchestratorService.pipe(Layer.provide(dependencies))));
       }),
+  );
+
+  it.effect("re-probes a signed-out provider before reporting it unable to run a child task", () =>
+    Effect.gen(function* () {
+      const piInstanceId = ProviderInstanceId.make("pi");
+      const pi = providerSnapshot({
+        instanceId: piInstanceId,
+        driver: ProviderDriverKind.make("pi"),
+        model: "pi-model",
+      });
+      const codex = providerSnapshot({
+        instanceId: codexInstanceId,
+        driver: ProviderDriverKind.make("codex"),
+        model: "gpt-5.4",
+      });
+      let providers: ReadonlyArray<ServerProvider> = [
+        codex,
+        { ...pi, status: "warning", auth: { status: "unauthenticated" } },
+      ];
+      const refreshedInstances: Array<ProviderInstanceId> = [];
+      const dependencies = Layer.mergeAll(
+        NodeServices.layer,
+        NodeCrypto.layer,
+        Layer.mock(ThreadManagementService.ThreadManagementService)({
+          getThreadRecords: () => Effect.succeed(parentProjection([])),
+        }),
+        ServerSettings.layerTest({
+          providerInstances: {
+            [piInstanceId]: { driver: ProviderDriverKind.make("pi"), enabled: true },
+          },
+        }),
+        Layer.mock(ProviderRegistry.ProviderRegistry)({
+          getProviders: Effect.sync(() => providers),
+          refreshInstance: (instanceId) =>
+            Effect.sync(() => {
+              refreshedInstances.push(instanceId);
+              providers = [codex, pi];
+              return providers;
+            }),
+        }),
+        adapterRegistryLayer([codexInstanceId, piInstanceId]),
+        Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
+        Layer.mock(GitWorkflow.GitWorkflowService)({}),
+        Layer.mock(SecretRequests.SecretRequests)({}),
+        Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+        Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+      );
+      yield* Effect.gen(function* () {
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        const capabilities = yield* service.capabilities(scope);
+        const entry = capabilities.providers.find(
+          (provider) => provider.providerInstanceId === piInstanceId,
+        );
+        assert.equal(entry?.canRunChildTask, true);
+        assert.deepEqual(refreshedInstances, [piInstanceId]);
+      }).pipe(Effect.provide(layerOrchestratorService.pipe(Layer.provide(dependencies))));
+    }),
   );
 
   // docs/user/multi-repo-projects.md: each repository branches from the thread's base branch.

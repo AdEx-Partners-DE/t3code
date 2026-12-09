@@ -3,6 +3,7 @@ import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle } from "@t3tools/client-runtime/connection";
 import * as Option from "effect/Option";
+import { threadTitleMatchesQuery } from "@t3tools/client-runtime/state/thread-search";
 import { AsyncResult } from "effect/reactivity";
 import {
   ArchiveIcon,
@@ -115,7 +116,6 @@ import {
   changeDraftProject,
   moveDraftToThread,
   scheduleDraftErrors,
-  matchesDestinationQuery,
   scheduledTaskDestinationThreads,
   toDateTimeLocalValue,
   webhookDeliveryLabel,
@@ -1760,7 +1760,7 @@ function ScheduledTaskDestination({
   });
   const items: ReadonlyArray<string> = [
     ...(query.trim() ? [] : [NEW_THREAD_DESTINATION]),
-    ...(threadId !== null && matchesDestinationQuery(currentLabel, query) ? [threadId] : []),
+    ...(threadId !== null && threadTitleMatchesQuery(currentLabel, query) ? [threadId] : []),
     ...threads.map((row) => row.id),
   ];
   const handleOpenChange = (next: boolean) => {

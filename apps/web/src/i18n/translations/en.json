@@ -5889,6 +5889,35 @@
     " runs an older T3 Code"
   ],
   "1264a8595d7f54c0": "This device's clock is off",
+  "4b3c32488aeb6888": [
+    "This device's session on ",
+    [
+      "host"
+    ],
+    " expired"
+  ],
+  "4f999b756625e3c9": [
+    "This device's access to ",
+    [
+      "host"
+    ],
+    " was revoked"
+  ],
+  "2c0262f6931c8c4d": [
+    "T3 Code on ",
+    [
+      "host"
+    ],
+    " did not receive this device's sign-in"
+  ],
+  "96b19540d3b0d48b": "T3 Connect rejected this device's sign-in proof",
+  "133b5b6c6db541b9": [
+    "T3 Code on ",
+    [
+      "host"
+    ],
+    " rejected this device's sign-in proof"
+  ],
   "7f1fbbeca06af652": [
     [
       "host"
@@ -5970,6 +5999,12 @@
     ],
     "'s tunnel"
   ],
+  "99764ff16fb386f2": [
+    "This device does not have permission to access ",
+    [
+      "host"
+    ]
+  ],
   "51ae508ed80acee6": [
     "T3 Code on ",
     [
@@ -6037,6 +6072,65 @@
     ],
     ", then retry."
   ],
+  "f121312ffb55e385": [
+    "This device's session on ",
+    [
+      "host"
+    ],
+    " expired. Retry, or sign out of T3 Connect and sign in again."
+  ],
+  "296de0abdaad2844": [
+    "This device's session on ",
+    [
+      "host"
+    ],
+    " expired. Pair it again with a new pairing link from ",
+    [
+      "host"
+    ],
+    "."
+  ],
+  "055014fc8f5555d6": [
+    "This device's access to ",
+    [
+      "host"
+    ],
+    " was revoked. Retry, or approve this device again on ",
+    [
+      "host"
+    ],
+    "."
+  ],
+  "f74bda2f439dc17e": [
+    "This device's access to ",
+    [
+      "host"
+    ],
+    " was revoked. Pair it again with a new pairing link from ",
+    [
+      "host"
+    ],
+    "."
+  ],
+  "2e7dc4607c528a79": "Retry. If it keeps failing, sign out of T3 Connect and sign in again.",
+  "16c7db717f07a9cc": [
+    "Check whether a reverse proxy in front of ",
+    [
+      "host"
+    ],
+    " is stripping the Authorization header, or pair this device again with a new pairing link from ",
+    [
+      "host"
+    ],
+    "."
+  ],
+  "f6b8265f592c9ff9": [
+    "Retry. If it keeps failing, check any proxy between this device and ",
+    [
+      "host"
+    ],
+    ", or pair this device again."
+  ],
   "959db46811a67482": "Check that this device is signed in to the same T3 Connect account as the host.",
   "08623649139481e8": [
     "On ",
@@ -6089,6 +6183,31 @@
   "886730f4461ac81a": "A VPN, firewall, or ad blocker on this device can block T3 Connect.",
   "78e71c35396e1200": "A VPN, firewall, or DNS filter on this device can block the tunnel.",
   "1a91e028fcc66d25": "Try another network, or add a direct route such as a Tailscale address.",
+  "cfce15ec99663778": [
+    "This device's sign-in to ",
+    [
+      "host"
+    ],
+    " does not grant the required access. Retry, or sign out of T3 Connect and sign in again."
+  ],
+  "be9c037310085460": [
+    "This device's sign-in to ",
+    [
+      "host"
+    ],
+    " does not grant the required access. Pair it again with a pairing link from ",
+    [
+      "host"
+    ],
+    " that grants the needed permissions."
+  ],
+  "a424fe10a4cfed9d": [
+    "T3 Code on ",
+    [
+      "host"
+    ],
+    " did not accept this device's sign-in. Retry, or sign out of T3 Connect and sign in again."
+  ],
   "a13e24621d73dee1": [
     "This device's sign-in to ",
     [
@@ -6162,6 +6281,9 @@
     ],
     "). Remove this connection and add it again."
   ],
+  "57b997ea239b01eb": "The environment did not receive credentials for this request.",
+  "4e35f20768655e8d": "The environment session has expired.",
+  "3db2fe8775c0c11c": "The environment session was revoked.",
   "6a7eefcdebd51956": "The environment credential is invalid.",
   "0a923bdf389555ac": "The environment credential does not grant the required access.",
   "b554ce38015db36b": "The environment rejected the authentication request.",
@@ -6219,6 +6341,19 @@
     ],
     ", a different machine. Add it as its own environment instead."
   ],
+  "a00650204a67f954": "Only an address T3 Connect found can be paired directly.",
+  "3706b4712aa54731": "Connect to this environment before pairing directly.",
+  "4d46008614db6682": "Connect to this environment through T3 Connect before pairing directly.",
+  "19ec7f443ee94399": "Update T3 Code on this environment to pair directly.",
+  "2f27f3ecb9bf8c15": [
+    "The environment could not issue a pairing code: ",
+    [
+      "cause"
+    ]
+  ],
+  "fdf05ae83a79abfe": "This environment is no longer saved.",
+  "515cd49a93147b17": "This device could not sign the pairing request.",
+  "392aee0f679754d8": "You signed out of T3 Connect while pairing.",
   "9e0bfb0117e752dd": "The environment URL is invalid.",
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
@@ -6266,6 +6401,7 @@
     ],
     ", which is already saved. Add it as a route from that environment's settings instead."
   ],
+  "cf60d69dc03bf548": "This route changed or was removed while pairing.",
   "dbd54874f8c4c135": "The route order must list every saved route once.",
   "35ae3cbd471897be": [
     "Connection profile ",
@@ -7247,6 +7383,8 @@
   "bebcd316dae945d9": "This removes only the project entries, not the files on disk.",
   "35dbd4fa0d95b57e": "Other entries in this grouped project are unaffected.",
   "0e54bead1984a4c7": "This action cannot be undone.",
+  "dfed99393c514126": "This environment session has expired. Refresh the page or pair this device again.",
+  "e86e515f1ecc08b7": "This environment session was revoked. Pair this device again to restore access.",
   "fc2ffe5f298d89fa": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen T3 Code.",
   "f35ed412353e4761": "The environment did not respond to the PR request.",
   "fbd8f6c6e68baa18": "The environment was removed.",
@@ -13398,6 +13536,16 @@
   ],
   "2baafdd458681dbe": "Git actions",
   "ef55448144914e38": "Git action options",
+  "afdcf9a76edcdcff": [
+    [
+      "additions"
+    ],
+    " additions, ",
+    [
+      "deletions"
+    ],
+    " deletions"
+  ],
   "8f4547d7366e4b98": "(detached HEAD)",
   "3e3cc42a6d8bb601": "Include all files",
   "0e45d94d1401d20c": [
@@ -14655,6 +14803,8 @@
   "f5abe37d221769d7": "New group…",
   "78b96e6088c4cb45": "Remove from group",
   "4764ea56fa675e1b": "Find in thread",
+  "4e4aef4304d3d46b": "Return to main window",
+  "fdce7a834dd0dc4e": "Pop out into window",
   "b0ee53f27b5d15c8": [
     "New thread on ",
     [
@@ -14733,6 +14883,9 @@
   "3cfff9baf0809826": "Guest request",
   "fdfb7966ab932a7c": "Input needed",
   "c14ef1651db95d7f": "Open thread",
+  "d1f5354a78226035": "This thread is in its own window",
+  "8f854df0cff4fba4": "Bring back here",
+  "42b160509203f90d": "Show window",
   "f3de0e2fedbaace6": "Could not load this thread",
   "70bdebaa3d291d3b": "Thread unavailable",
   "a351ebbdcf1a3f7a": "This thread is on an environment this app is not connected to.",
@@ -16053,15 +16206,6 @@
   "9ade536105186bfc": "This environment's server does not support pinning yet. Update the server to use Pin.",
   "9f6d295cdaf7958b": "This environment's server does not support reordering pinned threads yet. Update the server to reorder pins.",
   "3b890173a6021412": "Update this environment's server to reorder active threads.",
-  "d1b05dce314d9c1e": "Unpin thread \"this thread\"?",
-  "d76787f796274a3c": [
-    "Unpin thread \"",
-    [
-      "title"
-    ],
-    "\"?"
-  ],
-  "6695b76e97426e7a": "This will move the thread out of your pinned section.",
   "705d2c620bd5c963": "Thread deleted, but navigation failed",
   "e7948a6f2bea1555": "Failed to undo archive",
   "99a1e8b0fadf39c2": "This thread is the only one linked to this worktree:",
@@ -16082,6 +16226,23 @@
   "397b79de870fa784": "Pinned 1 thread",
   "f61766fb193b1c87": "Failed to undo unpin",
   "94a54b6af4ff09a7": "Failed to undo settle",
+  "54604e3f4e62f601": [
+    "Unpin group \"",
+    [
+      "name"
+    ],
+    "\"?"
+  ],
+  "a7c968e6e1d16e87": "This will move the group's threads out of your pinned section.",
+  "d1b05dce314d9c1e": "Unpin thread \"this thread\"?",
+  "d76787f796274a3c": [
+    "Unpin thread \"",
+    [
+      "title"
+    ],
+    "\"?"
+  ],
+  "6695b76e97426e7a": "This will move the thread out of your pinned section.",
   "d87195520fdeccd9": "Delete thread \"this thread\"?",
   "73ea724d46b688d0": "Sidebar shown",
   "1ed74c01ee24f8c4": "Sidebar hidden",
@@ -16415,6 +16576,7 @@
   ],
   "a76e3ae104cb075e": "Go home",
   "32f0bf2767460473": "Reload app",
+  "636ff2633ab8e813": "Use bundled frontend",
   "e1ee7933d7e81c9e": "Error report",
   "886648d451e3a22e": "Preview is desktop-only",
   "5941315e5a7107f4": "Open T3 Code in the desktop app to use the in-app preview.",
@@ -16798,6 +16960,9 @@
     },
     " characters."
   ],
+  "3c8a9de1773bb67a": "Discard your comment?",
+  "97585565390197f6": "Discard",
+  "abac141768d80661": "Keep editing",
   "4ba4497d44b69930": "Could not open the cited response",
   "9589508432b3f913": "Click the citation to try again.",
   "6d81f52fa8882a54": "The quoted text has changed",
@@ -17594,16 +17759,6 @@
   "e8077c880effb48e": "Click to hide account",
   "6df4c22a9ae17336": "Manage usage",
   "e72703927086da32": "Snapshot copying requires a secure browser connection.",
-  "afdcf9a76edcdcff": [
-    [
-      "additions"
-    ],
-    " additions, ",
-    [
-      "deletions"
-    ],
-    " deletions"
-  ],
   "4c363d865e9f082e": "Choose a project",
   "348af08b0abfeedd": "Add a project",
   "3054a3b9fe618eeb": [
@@ -28878,6 +29033,7 @@
   "9296fad97c2a6585": "detected",
   "aa32886149a65e0e": "default",
   "9eb4c2de6252d332": "Icon",
+  "d26940b4c84bc412": "Could not pair directly",
   "95634e58e3d06733": [
     "Remove ",
     [
@@ -28903,6 +29059,7 @@
     ", preferred first"
   ],
   "e0714695efb14842": "found automatically",
+  "7277ba8fdbec9bf4": "paired directly",
   "e61af87abfb993fc": [
     "Reorder ",
     [
@@ -28923,7 +29080,11 @@
   "ead3fcfb887f845b": "Add route",
   "cc0b642bad761dcd": "In use",
   "9270e2da9105b813": "Sign-in refused",
+  "cae9a2562d292fb2": "Removed when you sign out of T3 Connect or switch accounts.",
   "191fa21f1cfda1ef": "The host refused this device's sign-in. Pair this address again with Add route.",
+  "1ed563e1ec14a8ef": "Pair this address so it keeps working without T3 Connect. The host lists this device under Sharing & access.",
+  "7fb949a3145125c8": "Pairing…",
+  "621b9cb6cfa5b290": "Pair directly",
   "219bc3612d646a01": "Remove route",
   "e2095f820dbc3072": [
     "via ",
@@ -29975,6 +30136,8 @@
   "2f50aa20dc2b1bf0": "Thread groups",
   "d15c3375b72fa1de": "Show folder threads on two lines: the title, then the items you place on the sidebar thread card in Appearance.",
   "6601877529f4e924": "Two-line folder rows",
+  "3c308ae0ad70a2b1": "Right-click a thread to open it in its own window.",
+  "d5955ff43dc976f4": "Thread pop-out windows",
   "53d1365efb943e75": "Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to T3 Connect to use guest links.",
   "8d64869059ad6f90": "Guest links",
   "1c1929d5704758d3": "Linked environments",
@@ -33896,6 +34059,7 @@
   "743dda5e37bdd614": "beta folders project tree classic sidebar",
   "cb6e8342b756a092": "beta group related threads sidebar machines",
   "43eeee8c6cc810b8": "beta boring sidebar folder rows multiline branch pull request details",
+  "0419a86dcbff1088": "beta popout pop out detach floating standalone thread window",
   "87826b0c9c56666e": "hide tool calls commands edits searches work log activity quiet chat zen final answers only",
   "c5fe746ec731243f": "accessibility a11y screen reader nvda jaws voiceover orca narrator speech announce read aloud messages activity steps",
   "6a6e92b79568d715": "accessibility a11y screen reader nvda jaws voiceover orca narrator window title tab title alt tab taskbar thread status order working approval",
@@ -35228,7 +35392,6 @@
       }
     }
   ],
-  "97585565390197f6": "Discard",
   "9d751177d2dfe094": "Connect",
   "1be0173cb31a7f78": "Use it",
   "55691ca2a2110600": "Thread titles and other generated text",
@@ -36525,6 +36688,8 @@
     ]
   ],
   "fff4e0dabbb7668d": "New thread in group",
+  "e63f39d2dec63ede": "Unpin group",
+  "9f574222c0dc9b59": "Pin group",
   "d13b02f1d40e3334": "Reopen group",
   "dd34a9899eea60c4": "Settle group",
   "1a6b9a352e22522d": "Wake group",
