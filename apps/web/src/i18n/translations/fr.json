@@ -10511,8 +10511,6 @@
   "3077560fdab78024": "Gérer les tâches planifiées",
   "381a989d1c911bf6": ["Modifier ", ["title"]],
   "c45431083208136c": ["Exécuter ", ["title"], " maintenant"],
-  "f5c63577e3b049cb": ["Mettre ", ["title"], " en pause"],
-  "12dba92e457057bd": ["Reprendre ", ["title"]],
   "4a98174d589dc462": [
     "prochaine exécution ",
     {
@@ -10520,7 +10518,6 @@
       "i": 1
     }
   ],
-  "768f1e16f55ea307": "en pause",
   "ac242b57dbfa5259": "Gérer les tâches planifiées",
   "d93c0db04f4c8e46": "Modifier l’automatisation",
   "3fe420ed9b5bdb75": "Exécuter maintenant",
@@ -22082,7 +22079,6 @@
   "978ddc74c8ebe025": ["+", ["percent"], " % du quota"],
   "1d276746d73a51bd": "Utilisation du crédit de réinitialisation…",
   "06ec0d8964fa64d8": [["name"], " : ", ["remaining"], " % restant"],
-  "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "Plafond de 0 $",
   "809a44f7d19a7a67": "Gérer l’utilisation",
   "a00e74aaa421c524": "restant",
@@ -22786,7 +22782,6 @@
     ["status"],
     ")."
   ],
-  "080ef65b235039f8": "Jeton d’appairage non valide. Vérifiez le jeton et réessayez.",
   "eeb1387135b7fac1": "Délai dépassé en attendant la session authentifiée après l’amorçage.",
   "aee0d3fc14ca731a": "Saisissez un jeton d’appairage pour continuer.",
   "819c3ca502415a0b": "L’environnement local est désactivé.",
@@ -23404,8 +23399,6 @@
   "8d8b0e129dd2f920": "Failed to archive threads",
   "ed86bacea0023677": "Project priority",
   "3f3d43d4d8f7c4c6": "Nothing is waiting on you",
-  "43ce76ce529e969b": ["Filter threads by project: ", ["projects"]],
-  "52df2c66071357de": "Filter threads by project",
   "f0de6b37bcc0441f": "Sort inbox",
   "03dfedaf21867554": ["Continue with ", ["model"]],
   "8cfb24310546067a": ["Use this thread's model, ", ["model"]],

@@ -10546,8 +10546,6 @@
   "3077560fdab78024": "Geplante Aufgaben verwalten",
   "381a989d1c911bf6": [["title"], " bearbeiten"],
   "c45431083208136c": [["title"], " jetzt ausführen"],
-  "f5c63577e3b049cb": [["title"], " pausieren"],
-  "12dba92e457057bd": [["title"], " fortsetzen"],
   "4a98174d589dc462": [
     "nächste ",
     {
@@ -10555,7 +10553,6 @@
       "i": 1
     }
   ],
-  "768f1e16f55ea307": "pausiert",
   "ac242b57dbfa5259": "Geplante Aufgaben verwalten",
   "d93c0db04f4c8e46": "Automatisierung bearbeiten",
   "3fe420ed9b5bdb75": "Jetzt ausführen",
@@ -22055,7 +22052,6 @@
   "978ddc74c8ebe025": ["+", ["percent"], " % des Kontingents"],
   "1d276746d73a51bd": "Reset-Guthaben wird verwendet…",
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], " % übrig"],
-  "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "0-$-Limit",
   "809a44f7d19a7a67": "Nutzung verwalten",
   "a00e74aaa421c524": "übrig",
@@ -22751,7 +22747,6 @@
     ["status"],
     ")."
   ],
-  "080ef65b235039f8": "Ungültiges Kopplungstoken. Prüfe das Token und versuch es erneut.",
   "eeb1387135b7fac1": "Zeitüberschreitung beim Warten auf eine authentifizierte Sitzung nach dem Bootstrap.",
   "aee0d3fc14ca731a": "Gib ein Kopplungstoken ein, um fortzufahren.",
   "819c3ca502415a0b": "Die lokale Umgebung ist deaktiviert.",
@@ -23368,8 +23363,6 @@
   "8d8b0e129dd2f920": "Failed to archive threads",
   "ed86bacea0023677": "Project priority",
   "3f3d43d4d8f7c4c6": "Nothing is waiting on you",
-  "43ce76ce529e969b": ["Filter threads by project: ", ["projects"]],
-  "52df2c66071357de": "Filter threads by project",
   "f0de6b37bcc0441f": "Sort inbox",
   "03dfedaf21867554": ["Continue with ", ["model"]],
   "8cfb24310546067a": ["Use this thread's model, ", ["model"]],

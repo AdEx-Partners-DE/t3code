@@ -9597,8 +9597,6 @@
   "3077560fdab78024": "管理定时任务",
   "381a989d1c911bf6": ["编辑 ", ["title"]],
   "c45431083208136c": ["立即运行 ", ["title"]],
-  "f5c63577e3b049cb": ["暂停 ", ["title"]],
-  "12dba92e457057bd": ["恢复 ", ["title"]],
   "4a98174d589dc462": [
     "下次 ",
     {
@@ -9606,7 +9604,6 @@
       "i": 1
     }
   ],
-  "768f1e16f55ea307": "已暂停",
   "ac242b57dbfa5259": "管理定时任务",
   "d93c0db04f4c8e46": "编辑自动化",
   "3fe420ed9b5bdb75": "立即运行",
@@ -20504,7 +20501,6 @@
   "978ddc74c8ebe025": ["+", ["percent"], "%（按共享池总额度计算）"],
   "1d276746d73a51bd": "正在使用重置额度…",
   "06ec0d8964fa64d8": [["name"], "：剩余 ", ["remaining"], "%"],
-  "a8a79aa2f38c0d46": "分段",
   "6bbf019322d4310a": "上限 $0",
   "809a44f7d19a7a67": "管理用量",
   "a00e74aaa421c524": "剩余",
@@ -21140,7 +21136,6 @@
     " 中开启。"
   ],
   "7196a691b6f6f9c1": ["主环境请求在 ", ["operation"], " 期间失败（HTTP ", ["status"], "）。"],
-  "080ef65b235039f8": "配对 token 无效。请检查后重试。",
   "eeb1387135b7fac1": "引导完成后等待登录状态超时。",
   "aee0d3fc14ca731a": "请输入配对 token 以继续。",
   "819c3ca502415a0b": "本地环境已停用。",
@@ -21722,8 +21717,6 @@
   "8d8b0e129dd2f920": "Failed to archive threads",
   "ed86bacea0023677": "Project priority",
   "3f3d43d4d8f7c4c6": "Nothing is waiting on you",
-  "43ce76ce529e969b": ["Filter threads by project: ", ["projects"]],
-  "52df2c66071357de": "Filter threads by project",
   "f0de6b37bcc0441f": "Sort inbox",
   "03dfedaf21867554": ["Continue with ", ["model"]],
   "8cfb24310546067a": ["Use this thread's model, ", ["model"]],

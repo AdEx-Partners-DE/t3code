@@ -10434,8 +10434,6 @@
   "3077560fdab78024": "Gestionar tareas programadas",
   "381a989d1c911bf6": ["Editar ", ["title"]],
   "c45431083208136c": ["Ejecutar ", ["title"], " ahora"],
-  "f5c63577e3b049cb": ["Pausar ", ["title"]],
-  "12dba92e457057bd": ["Reanudar ", ["title"]],
   "4a98174d589dc462": [
     "próxima ",
     {
@@ -10443,7 +10441,6 @@
       "i": 1
     }
   ],
-  "768f1e16f55ea307": "en pausa",
   "ac242b57dbfa5259": "Gestionar tareas programadas",
   "d93c0db04f4c8e46": "Editar automatización",
   "3fe420ed9b5bdb75": "Ejecutar ahora",
@@ -21967,7 +21964,6 @@
   "978ddc74c8ebe025": ["+", ["percent"], "% del total"],
   "1d276746d73a51bd": "Usando el crédito de restablecimiento…",
   "06ec0d8964fa64d8": [["name"], ": queda un ", ["remaining"], "%"],
-  "a8a79aa2f38c0d46": "Segmento",
   "6bbf019322d4310a": "Límite de 0 $",
   "809a44f7d19a7a67": "Gestionar uso",
   "a00e74aaa421c524": "restante",
@@ -22669,7 +22665,6 @@
     ["status"],
     ")."
   ],
-  "080ef65b235039f8": "El token de emparejamiento no es válido. Revísalo e inténtalo de nuevo.",
   "eeb1387135b7fac1": "Se agotó el tiempo de espera de la sesión autenticada tras el arranque.",
   "aee0d3fc14ca731a": "Introduce un token de emparejamiento para continuar.",
   "819c3ca502415a0b": "El entorno local está desactivado.",
@@ -23297,8 +23292,6 @@
   "8d8b0e129dd2f920": "Failed to archive threads",
   "ed86bacea0023677": "Project priority",
   "3f3d43d4d8f7c4c6": "Nothing is waiting on you",
-  "43ce76ce529e969b": ["Filter threads by project: ", ["projects"]],
-  "52df2c66071357de": "Filter threads by project",
   "f0de6b37bcc0441f": "Sort inbox",
   "03dfedaf21867554": ["Continue with ", ["model"]],
   "8cfb24310546067a": ["Use this thread's model, ", ["model"]],

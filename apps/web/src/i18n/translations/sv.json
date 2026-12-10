@@ -10399,8 +10399,6 @@
   "3077560fdab78024": "Hantera schemalagda uppgifter",
   "381a989d1c911bf6": ["Redigera ", ["title"]],
   "c45431083208136c": ["Kör ", ["title"], " nu"],
-  "f5c63577e3b049cb": ["Pausa ", ["title"]],
-  "12dba92e457057bd": ["Återuppta ", ["title"]],
   "4a98174d589dc462": [
     "nästa ",
     {
@@ -10408,7 +10406,6 @@
       "i": 1
     }
   ],
-  "768f1e16f55ea307": "pausad",
   "ac242b57dbfa5259": "Hantera schemalagda uppgifter",
   "d93c0db04f4c8e46": "Redigera automatisering",
   "3fe420ed9b5bdb75": "Kör nu",
@@ -21852,7 +21849,6 @@
   "978ddc74c8ebe025": ["+", ["percent"], " % av poolen"],
   "1d276746d73a51bd": "Använder återställningskredit…",
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], " % kvar"],
-  "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "Tak på 0 $",
   "809a44f7d19a7a67": "Hantera användning",
   "a00e74aaa421c524": "kvar",
@@ -22525,7 +22521,6 @@
     ["status"],
     ")."
   ],
-  "080ef65b235039f8": "Ogiltig parkopplingstoken. Kontrollera token och försök igen.",
   "eeb1387135b7fac1": "Tidsgränsen överskreds i väntan på en autentiserad session efter uppstart.",
   "aee0d3fc14ca731a": "Ange en parkopplingstoken för att fortsätta.",
   "819c3ca502415a0b": "Den lokala miljön är inaktiverad.",
@@ -23138,8 +23133,6 @@
   "8d8b0e129dd2f920": "Failed to archive threads",
   "ed86bacea0023677": "Project priority",
   "3f3d43d4d8f7c4c6": "Nothing is waiting on you",
-  "43ce76ce529e969b": ["Filter threads by project: ", ["projects"]],
-  "52df2c66071357de": "Filter threads by project",
   "f0de6b37bcc0441f": "Sort inbox",
   "03dfedaf21867554": ["Continue with ", ["model"]],
   "8cfb24310546067a": ["Use this thread's model, ", ["model"]],
