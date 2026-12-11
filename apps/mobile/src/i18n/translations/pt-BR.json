@@ -2412,8 +2412,6 @@
   "7649181bd2173f19": "Automático",
   "1c3550ca6f3e631a": "Os agentes também relatam por conta própria os problemas que encontram no T3 Code.",
   "7f4410b72f4ab572": ["Beta: ", ["feature"]],
-  "1c1929d5704758d3": "Ambientes vinculados",
-  "c7bf5f50c9f01bd4": "Permite que os agentes de uma máquina trabalhem nas suas outras máquinas, e os delas nela. Ative em cada máquina. Enquanto desativado, nada novo começa por um vínculo; as tarefas em execução terminam.",
   "eaa192350a5a77de": "Checkout rápido de worktree",
   "852caba091be79ab": "No Mac, clona novos worktrees a partir de um checkout em cache na pasta T3 home em vez de gravar cada arquivo. Usa o checkout normal do Git quando não consegue. Desativar exclui o cache.",
   "6bcab932555ed08c": "Os relatórios vão para a equipe do T3. Um relatório que você pede é mostrado primeiro para você em um cartão, com um resumo dos turnos recentes. Ative \"Incluir a conversa\" nele para adicionar as mensagens dos turnos de que o relatório trata.",
@@ -8262,7 +8260,6 @@
   "8596c2ed86e11334": "Resposta inválida do stream de fala.",
   "f821e2d5a7b9f13b": "A conexão de voz foi encerrada. Grave novamente.",
   "08a665e9d68c0120": "Não foi possível conectar à transcrição ao vivo.",
-  "83d4b58f3b272668": "As gravações de voz são limitadas a cinco minutos.",
   "e5dd1bc7e06d05c5": "Não foi possível enviar o áudio do microfone.",
   "2aa7bc5b038bc9b2": "Não foi possível concluir a transcrição ao vivo.",
   "35bce3e0c031e2f9": "Falha ao compactar o contexto",
@@ -13109,6 +13106,52 @@
     "% da janela restante"
   ],
   "94cdb67e3a37baf6": "Mostrar detalhes da conta",
+  "4dc2eff55b627972": [
+    "Segmento ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["remaining"],
+    "% restante, ",
+    ["resetsIn"],
+    ", ",
+    [
+      "credits",
+      "plural",
+      {
+        "one": [["credits"], " crédito de redefinição guardado"],
+        "other": [["credits"], " créditos de redefinição guardados"]
+      }
+    ]
+  ],
+  "b25a746a5575150c": [
+    "Segmento ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["remaining"],
+    "% restante, ",
+    ["resetsIn"]
+  ],
+  "c305b8ae86a6c84e": [
+    "Segmento ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["remaining"],
+    "% restante, ",
+    [
+      "credits",
+      "plural",
+      {
+        "one": [["credits"], " crédito de redefinição guardado"],
+        "other": [["credits"], " créditos de redefinição guardados"]
+      }
+    ]
+  ],
   "d0fa717d49d42313": "Ocultar e-mail da conta",
   "9028c87074e02483": "Mostrar e-mail da conta",
   "15e5138588b1ae1d": [
@@ -13975,6 +14018,52 @@
     ["timeLeft"],
     "% da janela restante"
   ],
+  "9bf9b364249a5911": [
+    "Segmento ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    "% usado, ",
+    ["resetsIn"],
+    ", ",
+    [
+      "credits",
+      "plural",
+      {
+        "one": [["credits"], " crédito de redefinição guardado"],
+        "other": [["credits"], " créditos de redefinição guardados"]
+      }
+    ]
+  ],
+  "de9f2cc636afcbcc": [
+    "Segmento ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    "% usado, ",
+    ["resetsIn"]
+  ],
+  "e5335fa1b7001d1d": [
+    "Segmento ",
+    ["index"],
+    ", ",
+    ["account"],
+    ", ",
+    ["used"],
+    "% usado, ",
+    [
+      "credits",
+      "plural",
+      {
+        "one": [["credits"], " crédito de redefinição guardado"],
+        "other": [["credits"], " créditos de redefinição guardados"]
+      }
+    ]
+  ],
   "1eeeba74738311e6": "mostrar uso consumido",
   "772245fdd12318ab": "barras de uso",
   "71c594e13438765f": "direção da barra",
@@ -13992,6 +14081,16 @@
       "v": "v"
     },
     "% usado até agora"
+  ],
+  "7a101aceb8045610": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " em execução"],
+        "other": [["count"], " em execução"]
+      }
+    ]
   ],
   "3f940932c89453d9": [
     [
