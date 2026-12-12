@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off - A page visibility clock for atoms, outside an Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- A page visibility clock for atoms, outside an Effect runtime.
 import { Atom } from "effect/reactivity";
 
 /** The part of a page's `document` the tick watches. */

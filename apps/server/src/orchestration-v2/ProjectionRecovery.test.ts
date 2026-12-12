@@ -56,6 +56,7 @@ const layerRecoveryTest = ProviderRuntimeRecovery.layer.pipe(
   ),
   // Upstream's recovery: queues wait for the user after every restart.
   Layer.provide(ServerSettings.layerTest({ continueThreadsAfterServerUpdate: false })),
+  Layer.provide(NodeCrypto.layerSecureRandom),
 );
 // Restart wakes need the setting on; the fork default is on, the queue tests above turn it off.
 const layerRecoveryTestContinuing = ProviderRuntimeRecovery.layer.pipe(
@@ -72,6 +73,7 @@ const layerRecoveryTestContinuing = ProviderRuntimeRecovery.layer.pipe(
     ),
   ),
   Layer.provide(ServerSettings.layerTest({ continueThreadsAfterServerUpdate: true })),
+  Layer.provide(NodeCrypto.layerSecureRandom),
 );
 const providerInstanceId = ProviderInstanceId.make("codex");
 const modelSelection = { instanceId: providerInstanceId, model: "gpt-5.4" };

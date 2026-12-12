@@ -1,3 +1,4 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import { CommandId, ProviderDriverKind, type ThreadId } from "@t3tools/contracts";
@@ -122,7 +123,7 @@ describe("pause of all queues", () => {
           assert.deepEqual(statuses.afterFirstTurn, ["completed", "queued"]);
           assert.deepEqual(statuses.afterPlainResume, ["completed", "queued"]);
           assert.deepEqual(statuses.afterSendNow, ["completed", "completed"]);
-        }).pipe(provideDeterministicTestRuntime),
+        }).pipe(provideDeterministicTestRuntime, Effect.provide(NodeCrypto.layerSecureRandom)),
       ),
   );
 });

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Effect's symlink cannot make the junctions these tests plant.
+// oxlint-disable effecttsgo/node-builtin-import -- Effect's symlink cannot make the junctions these tests plant.
 import * as NodeFSP from "node:fs/promises";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";

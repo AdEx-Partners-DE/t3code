@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Effect's symlink cannot make the junctions Windows users link these homes with.
+// oxlint-disable effecttsgo/node-builtin-import -- Effect's symlink cannot make the junctions Windows users link these homes with.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 

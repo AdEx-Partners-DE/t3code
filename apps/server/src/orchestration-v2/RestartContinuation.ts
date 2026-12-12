@@ -3,7 +3,6 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
   CommandId,
   isOrchestrationV2WorkActive,
-  latestProviderTurnForAttempt,
   MessageId,
   type OrchestrationV2Run,
   type RunId,
@@ -19,6 +18,7 @@ import type {
 } from "./ProjectionStore.ts";
 
 import * as ServerSettings from "../serverSettings.ts";
+import { restartContinuationBlocked } from "./restartContinuationBlocked.ts";
 import { isNativeMaintenanceCommand } from "./CommandPolicy.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import {
@@ -40,61 +40,6 @@ import {
 
 const CONTINUE_PROMPT =
   "Continue where you left off. Your last turn was cut short, so a command or other action it started may have finished or may still be running. Before you repeat one that changes state, confirm it did not take effect and is not still running; if you cannot tell, say so instead of repeating it.";
-
-export function restartContinuationBlocked(
-  projection: Pick<
-    ProjectionRuntimeRecoveryState,
-    "thread" | "runtimeRequests" | "providerTurns" | "turnItems"
-  >,
-  source: OrchestrationV2Run,
-  now: DateTime.Utc,
-  settled: boolean,
-): boolean {
-  // An elapsed snooze no longer holds the thread. The early wakes the settlement
-  // service counts (a run that completed or failed after the snooze) cannot
-  // apply here: the source is the latest run and it was cut, not finished.
-  if (
-    projection.thread.archivedAt !== null ||
-    projection.thread.deletedAt !== null ||
-    projection.thread.settledOverride === "settled" ||
-    (projection.thread.snoozedUntil != null &&
-      DateTime.isGreaterThan(projection.thread.snoozedUntil, now))
-  )
-    return true;
-  const turn = latestProviderTurnForAttempt(projection.providerTurns, source.activeAttemptId);
-  return (
-    (!settled &&
-      turn !== undefined &&
-      (turn.status === "completed" || turn.status === "failed" || turn.status === "interrupted")) ||
-    projection.runtimeRequests.some(
-      (request) =>
-        // Tool calls and auth refreshes do not wait on a person, and a
-        // message-capable question stays answerable after the restart.
-        request.kind !== "dynamic_tool_call" &&
-        request.kind !== "auth_refresh" &&
-        request.responseCapability.type !== "message" &&
-        (request.status === "pending" ||
-          // Recovery closes live callbacks; it does not answer their question.
-          ((request.status === "expired" || request.status === "cancelled") &&
-            request.responseCapability.type === "not_resumable" &&
-            source.activeAttemptId !== null &&
-            projection.providerTurns.some(
-              (turn) =>
-                turn.id === request.providerTurnId && turn.runAttemptId === source.activeAttemptId,
-            ))),
-    ) ||
-    projection.turnItems.some(
-      (item) =>
-        item.type === "secret_request" &&
-        item.runId === source.id &&
-        (item.secretStatus === "pending" ||
-          (item.secretStatus === "cancelled" &&
-            item.completedAt !== null &&
-            source.completedAt !== null &&
-            DateTime.Order(item.completedAt, source.completedAt) === 0)),
-    )
-  );
-}
 
 /** A Stop from the user, or from the parent that delegated the task, that a restart cut short. */
 export const restartStopRequested = Effect.fn("RestartContinuation.restartStopRequested")(

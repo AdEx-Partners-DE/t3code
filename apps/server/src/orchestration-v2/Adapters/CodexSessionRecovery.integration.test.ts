@@ -83,9 +83,8 @@ describe("Codex shared session recovery", () => {
             Layer.mergeAll(
               layerFactory,
               IdAllocator.layer,
-              NodeCrypto.layer,
               ServerConfig.layerTest(cwd, { prefix: "t3-codex-session-recovery-config-" }),
-            ).pipe(Layer.provideMerge(NodeServices.layer)),
+            ).pipe(Layer.provideMerge(NodeCrypto.layer), Layer.provideMerge(NodeServices.layer)),
           ),
         );
 
@@ -194,7 +193,7 @@ describe("Codex shared session recovery", () => {
           Effect.provide(
             ProviderReplayHarness.layerWithRegistry(
               { name: `codex-session-recovery-${termination}`, runtimePolicyOverride: { cwd } },
-              layerRegistry,
+              layerRegistry.pipe(Layer.provide(NodeCrypto.layerSecureRandom)),
               { runEffectWorker: false },
             ),
           ),
