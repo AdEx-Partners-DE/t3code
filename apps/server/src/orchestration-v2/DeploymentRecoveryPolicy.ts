@@ -100,7 +100,9 @@ const decode = (rows: ReadonlyArray<Row>) =>
   rows.map((row) => ({ ...row, data: decodePayload(row.payload_json) }));
 
 // A stale turn flag is history only when its entire owner chain is terminal
-// and the provider thread has moved on. Missing owners never establish this.
+// and the provider thread has moved on, or the thread finished a later run on
+// another provider thread (a provider switch never revisits the old one).
+// Missing owners never establish this.
 export const terminalProviderTurnHistory = (sql: SqlClient.SqlClient) => sql`EXISTS (
   SELECT 1 FROM orchestration_v2_projection_run_attempts attempt
   JOIN orchestration_v2_projection_runs run ON run.run_id = attempt.run_id
@@ -113,8 +115,12 @@ export const terminalProviderTurnHistory = (sql: SqlClient.SqlClient) => sql`EXI
     AND attempt.status IN ('completed', 'interrupted', 'failed', 'cancelled', 'superseded')
     AND run.status IN ('completed', 'interrupted', 'failed', 'cancelled', 'rolled_back')
     AND root.status IN ('completed', 'interrupted', 'failed', 'cancelled', 'rolled_back')
-    AND EXISTS (SELECT 1 FROM orchestration_v2_projection_provider_turns newer
-      WHERE newer.provider_thread_id = turn.provider_thread_id AND newer.ordinal > turn.ordinal)
+    AND (EXISTS (SELECT 1 FROM orchestration_v2_projection_provider_turns newer
+        WHERE newer.provider_thread_id = turn.provider_thread_id AND newer.ordinal > turn.ordinal)
+      OR EXISTS (SELECT 1 FROM orchestration_v2_projection_runs later
+        WHERE later.thread_id = turn.thread_id AND later.ordinal > run.ordinal
+          AND later.provider_thread_id <> turn.provider_thread_id
+          AND later.status IN ('completed', 'interrupted', 'failed', 'cancelled', 'rolled_back')))
 )`;
 
 // Compaction runs inside its provider turn and never outlives it, so a running

@@ -324,6 +324,37 @@ it.effect.each(["idle", "s97"] as const)(
     }).pipe(Effect.provide(layerTest)),
 );
 
+const newerRun = (providerThreadId: string) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`UPDATE orchestration_v2_projection_provider_turns SET ordinal = 1349 WHERE provider_turn_id = 'history-turn'`;
+    yield* sql`INSERT INTO orchestration_v2_projection_runs
+      (run_id, thread_id, ordinal, provider, provider_thread_id, status, requested_at, payload_json)
+      VALUES ('moved-run', 'history-thread', 1, 'codex', ${providerThreadId}, 'completed', ${fresh}, '{}')`;
+  });
+
+it.effect.each(["idle", "s97"] as const)(
+  "%s ignores the latest turn of a provider thread the thread has moved off",
+  (mode) =>
+    Effect.gen(function* () {
+      yield* terminalHistory;
+      yield* newerRun("moved-provider");
+      if (mode === "s97") {
+        yield* execution;
+        yield* question;
+      }
+      const drain = yield* DeploymentDrain.DeploymentDrain;
+      const held = yield* drain.execute({
+        operation: "acquire",
+        leaseId,
+        ...(mode === "s97" ? { recoveryPolicy: "s97" as const } : {}),
+      });
+      assert.isTrue(
+        held.state === "held" && held.disposition === (mode === "idle" ? "idle" : "s97-recovery"),
+      );
+    }).pipe(Effect.provide(layerTest)),
+);
+
 it.effect.each([
   "missing attempt",
   "missing run",
@@ -333,6 +364,7 @@ it.effect.each([
   "active root",
   "mismatched owner",
   "latest turn",
+  "newer run on the same provider thread",
   "background roster",
   "background command",
 ] as const)("terminal history still blocks with %s", (scenario) =>
@@ -366,6 +398,9 @@ it.effect.each([
         break;
       case "latest turn":
         yield* sql`UPDATE orchestration_v2_projection_provider_turns SET ordinal = 1349 WHERE provider_turn_id = 'history-turn'`;
+        break;
+      case "newer run on the same provider thread":
+        yield* newerRun("history-provider");
         break;
       case "background roster":
         yield* sql`UPDATE orchestration_v2_projection_provider_threads SET payload_json =
