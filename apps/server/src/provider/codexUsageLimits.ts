@@ -219,27 +219,61 @@ export function mergeCodexRateLimits(
 }
 
 /**
- * The reset a usage-limit stop at `atMs` waits for; every exhausted window must reset first.
- * Codex reports whole percentages and can refuse at 99%, so 99% counts as exhausted when none
- * reads 100%. A window whose reset already passed has renewed; its percentage no longer applies.
+ * The limit a stop at `atMs` waits on; every exhausted window must reset first, and a window
+ * without a reset time leaves it `null`. Codex reports whole percentages and can refuse at 99%,
+ * so 99% counts as exhausted when none reads 100%. A window whose reset already passed has
+ * renewed; its percentage no longer applies.
  */
+function activeUsageLimit(
+  allWindows: ReadonlyArray<ServerProviderUsageWindow>,
+  atMs: number | undefined,
+): { readonly resetAt: string | null } | undefined {
+  const current =
+    atMs === undefined
+      ? allWindows
+      : allWindows.filter(
+          (window) => window.resetsAt === undefined || Date.parse(window.resetsAt) > atMs,
+        );
+  const full = current.filter((window) => window.usedPercent >= 100);
+  const windows = full.length > 0 ? full : current.filter((window) => window.usedPercent >= 99);
+  if (windows.length === 0) return undefined;
+  if (windows.some((window) => !window.resetsAt)) return { resetAt: null };
+  return {
+    resetAt: windows.reduce<string | null>(
+      (latest, window) =>
+        latest === null || Date.parse(window.resetsAt!) > Date.parse(latest)
+          ? window.resetsAt!
+          : latest,
+      null,
+    ),
+  };
+}
+
+export function activeCodexUsageLimit(
+  snapshot: CodexRateLimitSnapshot | undefined,
+  now?: DateTime.Utc,
+) {
+  return snapshot
+    ? activeUsageLimit(
+        codexRateLimitsToWindows(snapshot),
+        now === undefined ? undefined : DateTime.toEpochMillis(now),
+      )
+    : undefined;
+}
+
+/** The active limit from the instance's published limits; see `codexPublishedUsageLimitResetAt`. */
+export function activeCodexPublishedUsageLimit(
+  limits: ServerProviderUsageLimits | undefined,
+  now: DateTime.Utc,
+) {
+  return limits ? activeUsageLimit(limits.windows, DateTime.toEpochMillis(now)) : undefined;
+}
+
 function usageLimitStopResetAt(
   allWindows: ReadonlyArray<ServerProviderUsageWindow>,
   atMs: number,
 ): string | null {
-  const current = allWindows.filter(
-    (window) => window.resetsAt === undefined || Date.parse(window.resetsAt) > atMs,
-  );
-  const full = current.filter((window) => window.usedPercent >= 100);
-  const windows = full.length > 0 ? full : current.filter((window) => window.usedPercent >= 99);
-  if (windows.length === 0 || windows.some((window) => !window.resetsAt)) return null;
-  return windows.reduce<string | null>(
-    (latest, window) =>
-      latest === null || Date.parse(window.resetsAt!) > Date.parse(latest)
-        ? window.resetsAt!
-        : latest,
-    null,
-  );
+  return activeUsageLimit(allWindows, atMs)?.resetAt ?? null;
 }
 
 /** The stop's reset from the session's own rate-limit notifications. */
