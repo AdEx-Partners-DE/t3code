@@ -327,7 +327,7 @@ it.effect(
         branch: "feature",
       });
       unowned.thread.omittedMessageCount = 1;
-      unowned.worktree = { path: "/workspace/project/.claude/worktrees/feat", branch: "feat" };
+      unowned.worktree = { path: "/workspace/project/.claude/worktrees/feat ", branch: "feat" };
       const unownedPi = candidate(PI_MODEL_SELECTION, "unowned-pi", "pi");
       const importer = yield* makeImporter([
         active,
