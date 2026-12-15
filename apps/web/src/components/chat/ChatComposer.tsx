@@ -292,7 +292,7 @@ import { observeResize } from "~/lib/observeResize";
 
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
-import { m as resolveMessage } from "../../i18n/messages";
+
 import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
@@ -2835,6 +2835,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             ? useComposerDraftStore.getState().getComposerDraft(liveTarget)
             : null;
         submitComposerDraft({
+          resolve: m,
           prompt: transcribedText,
           submissionTarget: capturedSubmissionTarget,
           event: undefined,
@@ -2920,6 +2921,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       return true;
     }
     const submission = submitComposerDraft({
+      resolve: m,
       prompt: promptRef.current,
       submissionTarget,
       event,
@@ -3840,7 +3842,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       event.stopPropagation();
       setThreadError(
         activeThreadId,
-        resolveMessage(msg("The pasted image has not finished copying. Paste again in a moment.")),
+        m(msg("The pasted image has not finished copying. Paste again in a moment.")),
       );
       return;
     }
@@ -4225,17 +4227,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         if (noProviderAvailable || pendingUserInputs.length > 0 || isEditingQueuedMessage) {
           return;
         }
-        const change = getComposerReasoningStep({
-          provider: selectedProvider,
-          instanceId: selectedInstanceId,
-          model: selectedModel,
-          models: selectedProviderModels,
-          modelOptions: composerModelOptions?.[selectedInstanceId],
-          reportedModelSelection,
-          prompt: promptRef.current,
-          cursor: readComposerSnapshotStable().expandedCursor,
-          direction,
-        });
+        const change = getComposerReasoningStep(
+          {
+            provider: selectedProvider,
+            instanceId: selectedInstanceId,
+            model: selectedModel,
+            models: selectedProviderModels,
+            modelOptions: composerModelOptions?.[selectedInstanceId],
+            reportedModelSelection,
+            prompt: promptRef.current,
+            cursor: readComposerSnapshotStable().expandedCursor,
+            direction,
+          },
+          m,
+        );
         if (!change) return;
         useComposerDraftStore
           .getState()
@@ -4319,10 +4324,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         if (activePendingProgress) {
           toastManager.add({
             type: "info",
-            title: resolveMessage(msg("Terminal output can't be added to a question answer.")),
-            description: resolveMessage(
-              msg("Answer or dismiss the question first, then add it to chat."),
-            ),
+            title: m(msg("Terminal output can't be added to a question answer.")),
+            description: m(msg("Answer or dismiss the question first, then add it to chat.")),
           });
           return;
         }
@@ -4389,11 +4392,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }),
       setMultipleModelSelections,
       validateProviderInput: (providerInput: string) => {
-        const validationMessage = getComposerSubmissionValidationMessage({
-          prompt: promptRef.current,
-          providerInput,
-          submissionTarget: "provider-turn",
-        });
+        const validationMessage = getComposerSubmissionValidationMessage(
+          {
+            prompt: promptRef.current,
+            providerInput,
+            submissionTarget: "provider-turn",
+          },
+          m,
+        );
         providerInputRejectedRef.current = validationMessage !== null;
         setProviderInputSubmissionError(
           validationMessage === null

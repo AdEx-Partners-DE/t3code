@@ -79,7 +79,7 @@ export function preferences(settings: ServerSettings) {
  * The pauses a patch would lift. A pause is the user's stop sign for work
  * that runs without them; an agent held back by one must not remove it.
  */
-export function liftedPauses(
+function liftedPauses(
   patch: { readonly scheduledTasksPaused?: boolean; readonly threadQueuesPaused?: boolean },
   current: Pick<ServerSettings, "scheduledTasksPaused" | "threadQueuesPaused">,
 ): ReadonlyArray<string> {

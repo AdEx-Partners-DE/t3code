@@ -2863,8 +2863,10 @@ const make = Effect.gen(function* () {
             ? yield* scheduledTaskWorkspaceStrategy(threadId !== null, existing.projectId)
             : threadId === null &&
                 existing.workspaceStrategy.type === "worktree" &&
-                (yield* projectOutsideGit(
-                  (yield* requireProject(existing.projectId)).workspaceRoot,
+                // A task whose project is gone must stay editable, so it can be turned off.
+                (yield* requireProject(existing.projectId).pipe(
+                  Effect.flatMap((project) => projectOutsideGit(project.workspaceRoot)),
+                  Effect.orElseSucceed(() => false),
                 ))
               ? { type: "root" as const }
               : existing.workspaceStrategy;

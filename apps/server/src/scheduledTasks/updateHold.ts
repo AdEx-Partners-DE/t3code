@@ -1,14 +1,6 @@
 /**
- * Lets an update in when tasks run on a timer around the clock.
- *
- * An update restarts the server only while no agent works. With several tasks
- * on a short timer there is no such moment. So whoever has an update ready
- * writes a marker into the data directory, and while it is valid no task
- * starts by itself: the turns under way finish, the server can be restarted,
- * and the tasks that were due run right after. The marker carries its own end
- * and is capped, so a forgotten one cannot keep tasks back.
- *
- * @module updateHold
+ * An update restarts the server only while no agent works, which short task timers never allow.
+ * While a valid marker sits in the data directory, no task starts by itself; its end is capped.
  */
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -19,7 +11,7 @@ import * as Schema from "effect/Schema";
 
 import * as ServerConfig from "../config.ts";
 
-export const UPDATE_HOLD_FILE_NAME = "update-pending.json";
+const UPDATE_HOLD_FILE_NAME = "update-pending.json";
 /** The longest a marker can keep tasks back, whatever it asks for. */
 export const UPDATE_HOLD_MAX_MS = 20 * 60_000;
 

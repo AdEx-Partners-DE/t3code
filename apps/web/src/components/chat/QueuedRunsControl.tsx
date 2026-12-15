@@ -65,7 +65,7 @@ import {
 import { Button, InlineButton } from "../ui/button";
 import { Kbd, KbdGroup } from "../ui/kbd";
 import { toastManager } from "../ui/toast";
-import { m } from "../../i18n/messages";
+
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { AssistantCitationChip } from "./AssistantCitationChip";
@@ -242,11 +242,11 @@ export function QueuedRunsControl({
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: m(msg("Could not send queued message")),
+        title: messages(msg("Could not send queued message")),
         description:
           error instanceof Error
-            ? (thrownErrorMessage(error, m) ?? error.message)
-            : m(msg("An error occurred.")),
+            ? (thrownErrorMessage(error, messages) ?? error.message)
+            : messages(msg("An error occurred.")),
       });
     }
   };
@@ -297,7 +297,7 @@ export function QueuedRunsControl({
     const [first, ...rest] = queued;
     if (first === undefined || busyRunId !== null || !canMergeQueuedMessages(queued)) return;
     const confirmed = await ensureLocalApi().dialogs.confirm(
-      m(
+      messages(
         msg`Merge the ${{ count: queued.length }} queued messages into one? They run as one turn, in this order.`,
       ),
     );
@@ -329,14 +329,14 @@ export function QueuedRunsControl({
       kept.length === 0
         ? {
             type: "success",
-            title: m(msg`Merged ${{ count: queued.length }} queued messages into one`),
+            title: messages(msg`Merged ${{ count: queued.length }} queued messages into one`),
           }
         : {
             type: "warning",
-            title: m(
+            title: messages(
               msg`Merged, but ${{ kept: kept.length }} of ${{ total: rest.length }} messages could not be removed`,
             ),
-            description: m(
+            description: messages(
               msg("They are still in the queue and would run again. Remove them by hand."),
             ),
           },
@@ -345,7 +345,7 @@ export function QueuedRunsControl({
 
   const clearAll = async () => {
     const confirmed = await ensureLocalApi().dialogs.confirm(
-      m(
+      messages(
         msg`${plural(
           { count: queued.length },
           {
@@ -365,7 +365,7 @@ export function QueuedRunsControl({
     if (result._tag !== "Success") return;
     const toastId = toastManager.add({
       type: "success",
-      title: m(
+      title: messages(
         msg`${plural(
           { count },
           {
@@ -375,7 +375,7 @@ export function QueuedRunsControl({
         )}`,
       ),
       actionProps: {
-        children: m(msg("Undo")),
+        children: messages(msg("Undo")),
         onClick: () => {
           toastManager.close(toastId);
           void restoreQueue({
@@ -388,8 +388,8 @@ export function QueuedRunsControl({
             if (restored._tag === "Success" && (restored.value.heldBack ?? 0) > 0) {
               toastManager.add({
                 type: "info",
-                title: m(msg("Not put back yet")),
-                description: m(
+                title: messages(msg("Not put back yet")),
+                description: messages(
                   msg(
                     'All queues are paused and this thread stands still, so the messages would start at once. Turn off "Pause all queues", then use Restore cleared in Settings.',
                   ),
@@ -426,7 +426,8 @@ export function QueuedRunsControl({
       toastManager.add({
         type: "error",
         title:
-          errorDisplayMessage(squashAtomCommandFailure(result), m) ?? m(msg("An error occurred.")),
+          errorDisplayMessage(squashAtomCommandFailure(result), messages) ??
+          messages(msg("An error occurred.")),
       });
     }
   };

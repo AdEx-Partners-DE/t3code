@@ -72,8 +72,19 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { msg, T, useGT, useLocale, useMessages, Var, plural, part, type Msg } from "gt-react";
-import { m, type MessageResolver } from "../../i18n/messages";
+import {
+  mSource,
+  msg,
+  T,
+  useGT,
+  useLocale,
+  useMessages,
+  Var,
+  plural,
+  part,
+  type Msg,
+} from "gt-react";
+import { type MessageResolver } from "../../i18n/messages";
 
 import {
   useClientSettings,
@@ -437,7 +448,7 @@ function Field({
   );
 }
 
-export function relativeLabel(value: string | null, resolve: MessageResolver = m): string {
+export function relativeLabel(value: string | null, resolve: MessageResolver = mSource): string {
   return scheduledRelativeLabel(value, Date.now(), resolve);
 }
 
@@ -2196,7 +2207,9 @@ function ScheduledTaskEditorForm({
         type: "error",
         title,
         description:
-          error instanceof Error ? (thrownErrorMessage(error, m) ?? error.message) : String(error),
+          error instanceof Error
+            ? (thrownErrorMessage(error, messages) ?? error.message)
+            : String(error),
       }),
     );
   };
@@ -2222,12 +2235,12 @@ function ScheduledTaskEditorForm({
       reportFailure(gt`Scheduled task is incomplete`, gt`Add a title, prompt, project, and model.`);
       return;
     }
-    const parsedFilters = parseWebhookFilterDrafts(draft.filters, m);
+    const parsedFilters = parseWebhookFilterDrafts(draft.filters, messages);
     if (draft.scheduleMode === "webhook" && "error" in parsedFilters) {
       reportFailure(gt`Invalid filter`, parsedFilters.error);
       return;
     }
-    const schedule = scheduleFromDraft(draft);
+    const schedule = scheduleFromDraft(draft, messages);
     if (schedule === null) {
       if (draft.scheduleMode === "idle") {
         reportFailure(
@@ -2235,7 +2248,7 @@ function ScheduledTaskEditorForm({
           gt`Enter a whole number of runs from 1 to 500, a wait of 0 minutes or more and, for all open threads, 1 to 10 threads at work.`,
         );
       } else {
-        for (const error of scheduleDraftErrors(draft))
+        for (const error of scheduleDraftErrors(draft, messages))
           reportFailure(error.title, error.description);
       }
       return;

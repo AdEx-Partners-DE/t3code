@@ -6,7 +6,7 @@ import type {
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
 } from "@t3tools/contracts";
-import { mFallback, msg, plural, part, type Msg } from "gt-i18n";
+import { mSource, msg, plural, part, type Msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 import {
@@ -55,7 +55,7 @@ const CURSOR_USAGE_WINDOW_COPY: Readonly<
 };
 
 /** @public */
-export function cursorUsageWindowDetails(id: string, pool: LimitPool, resolve: M = mFallback) {
+export function cursorUsageWindowDetails(id: string, pool: LimitPool, resolve: M = mSource) {
   const details = cursorUsageWindowDetailsBase(id, pool);
   const copy = CURSOR_USAGE_WINDOW_COPY[id];
   if (!details || !copy) return details;
@@ -67,10 +67,7 @@ export function cursorUsageWindowDetails(id: string, pool: LimitPool, resolve: M
 }
 
 /** @public */
-export function collectExternalUsageLinks(
-  presentations: LimitPresentations,
-  resolve: M = mFallback,
-) {
+export function collectExternalUsageLinks(presentations: LimitPresentations, resolve: M = mSource) {
   return collectExternalUsageLinksWith(presentations, (provider, environment) =>
     resolve(msg`${{ provider }} on ${{ environment }}`),
   );
@@ -79,7 +76,7 @@ export function collectExternalUsageLinks(
 /** @public */
 export function limitsNotice(
   limits: ServerProviderUsageLimits,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string | null {
   if (limits.needsUsageAccess) {
     return resolve(msg("Allow usage access to show this agent's limits."));
@@ -98,7 +95,7 @@ export function limitsNotice(
 /** @public */
 export function collectLimitNotices(
   presentations: LimitPresentations,
-  resolve: M = mFallback,
+  resolve: M = mSource,
   revealEmails = false,
   accessPrompts: readonly {
     readonly environmentId: EnvironmentId;
@@ -168,7 +165,7 @@ export function collectLimitNotices(
 }
 
 /** @public */
-export function formatDuration(ms: number, resolve: M = mFallback): string {
+export function formatDuration(ms: number, resolve: M = mSource): string {
   const remaining = Math.max(0, ms);
   const days = Math.floor(remaining / DAY);
   const hours = Math.floor((remaining % DAY) / HOUR);
@@ -185,7 +182,7 @@ export function resetCreditChoices(
   input: ProviderConsumeResetCreditInput,
   now: number,
   compact = false,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): ReadonlyArray<ResetCreditChoice> {
   const expiresIn = (at: string | undefined) =>
     at ? formatDuration(Date.parse(at) - now, resolve) : null;
@@ -259,7 +256,7 @@ export function resetCreditChoices(
 export function formatResetsIn(
   window: ServerProviderUsageWindow,
   now: number,
-  resolve: M = mFallback,
+  resolve: M = mSource,
   style: "full" | "in" | "refill" = "full",
 ): string | null {
   const countdown = resetCountdown(window, now);
@@ -290,7 +287,7 @@ type AccountIdentity = Pick<LimitAccount, "key" | "displayName" | "email">;
 function ledgerAccountNames(
   accounts: readonly AccountIdentity[],
   reveal: boolean,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   const displayName = (account: AccountIdentity) => {
     const name = account.displayName?.trim();
@@ -324,7 +321,7 @@ function ledgerAccountNames(
 
 function ledgerWindowLabel(
   window: Pick<ServerProviderUsageWindow, "id" | "label" | "kind" | "windowDurationMins">,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   if (
     window.id === "five_hour" ||
@@ -347,7 +344,7 @@ function ledgerWindowCopy(window: LimitPoolWindow, pool: LimitPool, resolve: M) 
   };
 }
 
-export function ledgerTable(pool: LimitPool, now: number, resolve: M = mFallback) {
+export function ledgerTable(pool: LimitPool, now: number, resolve: M = mSource) {
   const { rows, windows } = usageLimitRows(pool, now);
   return {
     rows,
@@ -360,12 +357,7 @@ export function ledgerTable(pool: LimitPool, now: number, resolve: M = mFallback
   };
 }
 
-export function ledgerDisplay(
-  pool: LimitPool,
-  now: number,
-  reveal: boolean,
-  resolve: M = mFallback,
-) {
+export function ledgerDisplay(pool: LimitPool, now: number, reveal: boolean, resolve: M = mSource) {
   const { columns, rows, next, ready } = usageLimitLedger(pool, now);
   const fields = columns.map((column) => ({
     ...column,
@@ -384,7 +376,7 @@ export function ledgerDisplay(
   };
 }
 
-export function ledgerStatus(row: LedgerRow, resolve: M = mFallback) {
+export function ledgerStatus(row: LedgerRow, resolve: M = mSource) {
   switch (row.status) {
     case "stale":
       return resolve(msg("Refresh needed"));
@@ -401,7 +393,7 @@ export function ledgerStatus(row: LedgerRow, resolve: M = mFallback) {
   }
 }
 
-export function ledgerBalance(cell: LedgerCell, showUsed: boolean, resolve: M = mFallback) {
+export function ledgerBalance(cell: LedgerCell, showUsed: boolean, resolve: M = mSource) {
   if (cell.locked) {
     const held = resolve(msg`${{ percent: cell.remaining }}% locked`);
     return showUsed ? `${resolve(msg`${{ used: 100 - cell.remaining }}% used`)} · ${held}` : held;
@@ -411,7 +403,7 @@ export function ledgerBalance(cell: LedgerCell, showUsed: boolean, resolve: M = 
     : resolve(msg`${{ remaining: cell.remaining }}% left`);
 }
 
-export function ledgerCountdown(at: number | null, now: number, resolve: M = mFallback) {
+export function ledgerCountdown(at: number | null, now: number, resolve: M = mSource) {
   if (at === null || !Number.isFinite(at)) return resolve(msg("Reset time unknown"));
   if (at <= now) return resolve(msg("Refresh needed"));
   if (at - now < MINUTE)
@@ -431,7 +423,7 @@ export function ledgerTotal(
   column: LedgerColumn,
   accounts: number,
   showUsed: boolean,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   const { current, remaining, used, locked, weighted, scoped, ready, blocked } = column;
   if (scoped && current) {
@@ -479,7 +471,7 @@ export function ledgerTotal(
 export function ledgerMachineValues(
   reading: LimitReading,
   showUsed: boolean,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   return reading.windows
     .map((window) => {
@@ -492,7 +484,7 @@ export function ledgerMachineValues(
 export function ledgerCellTimes(
   cell: LedgerCell,
   time: (at: number | null) => string,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   if (cell.stale) return [resolve(msg("Last reported"))] as const;
   if (!cell.locked) return [time(cell.at)] as const;
@@ -510,7 +502,7 @@ export function ledgerLines(
   now: number,
   used: boolean,
   clock: boolean,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   const dateTime = clock
     ? new Intl.DateTimeFormat(undefined, {
@@ -561,7 +553,7 @@ export function ledgerScheduleLines(
   column: LedgerColumn,
   names: ReadonlyMap<string, string>,
   showUsed: boolean,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ) {
   return column.steps.map((step) => {
     const delta =

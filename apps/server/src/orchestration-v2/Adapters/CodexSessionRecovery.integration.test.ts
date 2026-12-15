@@ -24,6 +24,7 @@ import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import * as ProviderSessionManager from "../ProviderSessionManager.ts";
 import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
 import * as CodexAdapter from "./CodexAdapter.ts";
+import * as CodexSampleUsage from "../../usage/CodexSampleUsage.ts";
 
 const modelSelection = { instanceId: CodexAdapter.CODEX_DEFAULT_INSTANCE_ID, model: "gpt-5.4" };
 const settings = Schema.decodeSync(CodexSettings)({});
@@ -75,6 +76,9 @@ describe("Codex shared session recovery", () => {
               fileSystem: yield* FileSystem.FileSystem,
               idAllocator: yield* IdAllocator.IdAllocatorV2,
               serverConfig: yield* ServerConfig.ServerConfig,
+              sampleUsage: yield* CodexSampleUsage.CodexSampleUsage.pipe(
+                Effect.provide(CodexSampleUsage.layer),
+              ),
             });
             return [adapter];
           }),
