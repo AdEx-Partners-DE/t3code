@@ -8,7 +8,6 @@ import {
   resolveDefaultProviderModelSelection,
   resolveSelectableProviderInstance,
   shortAccountName,
-  shouldShowInstanceBadge,
 } from "./providerInstances";
 
 function provider(input: {

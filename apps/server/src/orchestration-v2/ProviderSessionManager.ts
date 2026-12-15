@@ -3722,7 +3722,7 @@ export const layerWithOptions = (
               )(function* (): Effect.fn.Return<
                 {
                   readonly instance: ProviderInstance | undefined;
-                  readonly adapter: ProviderAdapter.ProviderAdapterV2["Service"];
+                  readonly adapter: ProviderAdapter.ProviderAdapter["Service"];
                 },
                 ProviderSessionOpenError
               > {

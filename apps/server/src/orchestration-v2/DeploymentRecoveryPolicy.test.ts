@@ -60,7 +60,7 @@ it.effect.each([
                   )
                 : Effect.succeedSome({
                     hasPendingBackgroundWork: Effect.succeed(scenario !== "idle"),
-                  } as ProviderAdapter.ProviderAdapterV2SessionRuntime),
+                  } as ProviderAdapter.ProviderAdapterSessionRuntime),
           }),
         ),
         Layer.provideMerge(SqlitePersistence.layerMemory),
@@ -252,7 +252,7 @@ it.effect.each([
         Layer.provide(
           Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
             get: () => {
-              const runtime: Partial<ProviderAdapter.ProviderAdapterV2SessionRuntime> = {
+              const runtime: Partial<ProviderAdapter.ProviderAdapterSessionRuntime> = {
                 providerSessionId: ProviderSessionId.make("session"),
                 hasPendingBackgroundWorkForThread: () => Effect.succeed(false),
                 ...(scenario === "missing background probe"
@@ -269,7 +269,7 @@ it.effect.each([
                         ),
                     }),
               };
-              return Effect.succeedSome(runtime as ProviderAdapter.ProviderAdapterV2SessionRuntime);
+              return Effect.succeedSome(runtime as ProviderAdapter.ProviderAdapterSessionRuntime);
             },
           }),
         ),

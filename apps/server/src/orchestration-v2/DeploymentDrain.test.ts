@@ -28,7 +28,7 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapter.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as DeploymentDrain from "./DeploymentDrain.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
@@ -40,7 +40,7 @@ import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 import * as WorkAdmission from "./WorkAdmission.ts";
-import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 
 const leaseId = "bb379c6e-bede-41f2-8dd3-7977b0a41385";
 const projectId = ProjectId.make("project:drain");
@@ -50,10 +50,10 @@ const modelSelection = { instanceId, model: "gpt-5.1-codex" };
 const adapter = {
   instanceId,
   driver: ProviderDriverKind.make("codex"),
-  getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+  getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
   planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
   openSession: () => Effect.die("This test must not start a provider process"),
-} as ProviderAdapter.ProviderAdapterV2["Service"];
+} as ProviderAdapter.ProviderAdapter["Service"];
 const database = SqlitePersistence.layerMemory;
 const layerIdleSessions = Layer.mock(ProviderSessionManager.ProviderSessionManagerV2)({
   get: () => Effect.succeedNone,

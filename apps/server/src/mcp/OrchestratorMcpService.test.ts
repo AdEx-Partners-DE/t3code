@@ -4527,6 +4527,7 @@ describe("OrchestratorMcpService provider resolution", () => {
       title: "Weekly review",
       prompt: "Review the week.",
       enabled: true,
+      sendMode: "queue",
       schedule: { type: "interval", everyMs: 604_800_000 },
       projectId,
       threadId: null,

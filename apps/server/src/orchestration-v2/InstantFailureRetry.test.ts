@@ -33,8 +33,8 @@ import * as Orchestrator from "./Orchestrator.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 import * as WorkAdmission from "./WorkAdmission.ts";
-import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapter.ts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
 type Projection = Parameters<typeof instantFailureRetryCommand>[0];
@@ -106,10 +106,10 @@ it.effect.each(["cancel", "wrapped", "archived", "disabled"] as const)(
         {
           instanceId: instance,
           driver: ProviderDriverKind.make("codex"),
-          getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+          getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
           planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
           openSession: () => Effect.die("This test must not start a provider process"),
-        } as ProviderAdapter.ProviderAdapterV2["Service"],
+        } as ProviderAdapter.ProviderAdapter["Service"],
       ]),
       { databaseLayer: database, runEffectWorker: false },
     );

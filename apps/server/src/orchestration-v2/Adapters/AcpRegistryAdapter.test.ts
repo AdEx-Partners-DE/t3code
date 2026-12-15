@@ -55,7 +55,7 @@ import {
   decodeAcpReplayTranscript,
   makeAcpReplayCompletenessAssertion,
   makeAcpReplayRuntime,
-} from "./AcpAdapterV2.testkit.ts";
+} from "./AcpAdapter.testkit.ts";
 
 const decodeRegistrySettings = Schema.decodeUnknownEffect(AcpRegistryDriver.configSchema);
 const layerTest = DocumentText.layer.pipe(Layer.provideMerge(AdapterHarness.testLayer()));
@@ -491,13 +491,13 @@ describe("AcpRegistryAdapter", () => {
       const instanceId = ProviderInstanceId.make("acp-registry-no-reload");
       const threadId = ThreadId.make("thread-acp-registry-no-reload");
       const modelSelection = { instanceId, model: "default" } as const;
-      const runtimePolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+      const runtimePolicy = ProviderAdapter.ProviderAdapterRuntimePolicy.make({
         runtimeMode: "full-access",
         interactionMode: "default",
         cwd: replayDir,
       });
       let runtimeOrdinal = 0;
-      const adapter = yield* makeAcpRegistryAdapterV2({
+      const adapter = yield* makeAcpRegistryAdapter({
         selfInvocation: yield* resolveSelfInvocation(),
         instanceId,
         settings: yield* decodeRegistrySettings({ agentId: "fixture-agent" }),

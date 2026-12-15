@@ -21,6 +21,7 @@ const task = (id: string, overrides: Partial<ScheduledTask> = {}): ScheduledTask
   title: id,
   prompt: "Do the work",
   enabled: true,
+  sendMode: "queue",
   schedule: { type: "interval", everyMs: 1_800_000 },
   projectId: project,
   threadId: ThreadId.make(`${id}-home`),

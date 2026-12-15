@@ -22,10 +22,10 @@ import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as Orchestrator from "../Orchestrator.ts";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import * as ProviderSessionManager from "../ProviderSessionManager.ts";
-import * as ProviderReplayHarness from "../testkit/ProviderReplayHarness.ts";
-import * as CodexAdapterV2 from "./CodexAdapterV2.ts";
+import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
+import * as CodexAdapter from "./CodexAdapter.ts";
 
-const modelSelection = { instanceId: CodexAdapterV2.CODEX_DEFAULT_INSTANCE_ID, model: "gpt-5.4" };
+const modelSelection = { instanceId: CodexAdapter.CODEX_DEFAULT_INSTANCE_ID, model: "gpt-5.4" };
 const settings = Schema.decodeSync(CodexSettings)({});
 
 describe("Codex shared session recovery", () => {
@@ -54,7 +54,7 @@ describe("Codex shared session recovery", () => {
             )
             .pipe(Effect.tap((handle) => Effect.sync(() => handles.push(handle)))),
         );
-        const layerFactory = CodexAdapterV2.layerAppServerClientFactory.pipe(
+        const layerFactory = CodexAdapter.layerAppServerClientFactory.pipe(
           Layer.provide(Layer.mock(PortScanner.PortDiscovery)({ trackAgent: () => () => {} })),
           Layer.provide(Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, testSpawner)),
           Layer.provide(
@@ -66,11 +66,11 @@ describe("Codex shared session recovery", () => {
         );
         const layerRegistry = ProviderAdapterRegistry.layerFromAdaptersEffect(
           Effect.gen(function* () {
-            const adapter = yield* CodexAdapterV2.makeCodexAdapterV2({
+            const adapter = yield* CodexAdapter.makeCodexAdapter({
               instanceId: modelSelection.instanceId,
               settings,
               environment: {},
-              clientFactory: yield* CodexAdapterV2.CodexAppServerClientFactory,
+              clientFactory: yield* CodexAdapter.CodexAppServerClientFactory,
               digest: yield* Digest.Digest,
               fileSystem: yield* FileSystem.FileSystem,
               idAllocator: yield* IdAllocator.IdAllocatorV2,

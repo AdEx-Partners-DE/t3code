@@ -10447,8 +10447,6 @@
   "3077560fdab78024": "Hantera schemalagda uppgifter",
   "381a989d1c911bf6": ["Redigera ", ["title"]],
   "c45431083208136c": ["Kör ", ["title"], " nu"],
-  "f5c63577e3b049cb": ["Pausa ", ["title"]],
-  "12dba92e457057bd": ["Återuppta ", ["title"]],
   "4a98174d589dc462": [
     "nästa ",
     {
@@ -10456,7 +10454,6 @@
       "i": 1
     }
   ],
-  "768f1e16f55ea307": "pausad",
   "ac242b57dbfa5259": "Hantera schemalagda uppgifter",
   "d93c0db04f4c8e46": "Redigera automatisering",
   "3fe420ed9b5bdb75": "Kör nu",
@@ -22016,41 +22013,9 @@
   "82f94ffdb2c10992": "Använda en återställningskredit?",
   "2ddc8e12899a5f25": "Använd kredit",
   "41f3328940bf1211": ["Konto ", ["initials"]],
-  "21fbd82ecb2862c7": "Abonnemang",
-  "542b6cc324265cb6": "Via",
   "b542cf2e60ab1a0a": "Kvar",
-  "d842db45f35ec58e": "Återställs",
-  "e686e0ac1986b577": "Jämn takt",
-  "9915572f1f5d2fac": [["timeLeft"], " % kvar vid det här laget"],
-  "1c882890d60a10ff": "Återställer",
-  "978ddc74c8ebe025": ["+", ["percent"], " % av poolen"],
-  "1d276746d73a51bd": "Använder återställningskredit…",
-  "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], " % kvar"],
-  "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "Tak på 0 $",
   "809a44f7d19a7a67": "Hantera användning",
-  "a00e74aaa421c524": "kvar",
-  "79dc57b3b1a40f91": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": [
-        "↻ +",
-        {
-          "i": 2,
-          "v": "v"
-        },
-        "%"
-      ]
-    },
-    " ",
-    "om ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "8bd6f07136317c8f": "Ingen leverantör i de valda miljöerna rapporterar abonnemangsgränser.",
   "2bebb2c9c65ced7b": "T3 Code kan inte visa gränser för ChatGPT-anslutningar. Visa din användning i ChatGPT eller använd en prenumerationsinloggning i Codex CLI för att se gränserna här.",
   "d57eef71f53204b9": "Kostnad",
   "794c799ae95f95cd": "Utan pris",
@@ -22084,7 +22049,6 @@
   "956bbf714c7aa12a": "Uppdatera användning",
   "d2da9b34a4ad54f6": "Anslut en miljö för att se gränser.",
   "7c77c69eb7aa0d05": "Anslut en miljö för att se användning.",
-  "748868c96e771b99": "Välj en miljö för att se gränser.",
   "9f69134e21a5865e": "Välj en miljö för att se användning.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "fb8d1b27c581abb5": [
@@ -22700,7 +22664,6 @@
     ["status"],
     ")."
   ],
-  "080ef65b235039f8": "Ogiltig parkopplingstoken. Kontrollera token och försök igen.",
   "eeb1387135b7fac1": "Tidsgränsen överskreds i väntan på en autentiserad session efter uppstart.",
   "aee0d3fc14ca731a": "Ange en parkopplingstoken för att fortsätta.",
   "819c3ca502415a0b": "Den lokala miljön är inaktiverad.",
@@ -23213,7 +23176,6 @@
   "c3a48b9bbe9004ae": "Visa förbrukad användning",
   "3c6389b97a0c96f7": "Fyll gränsstaplarna från 0 % till 100 % använt i stället för att tömma den återstående kvoten.",
   "c63e9a5eafa16acb": "användning gränser staplar riktning använt återstående kvot procent",
-  "8df7cab528d61531": "använt",
   "e0baa87d79ec7ed5": [["label"], ": ", ["used"], " % använt, ", ["resetsIn"]],
   "ce5c14971ba74aae": [["label"], ": ", ["used"], " % använt"],
   "cdf3d054142d3cdc": [
@@ -23234,11 +23196,9 @@
     " % av fönstret kvar"
   ],
   "1ce8ed8a85af072d": [["used"], " % använt · ", ["timeLeft"], " % av fönstret kvar"],
-  "aaece382549a115a": [["name"], ": ", ["used"], " % använt"],
   "ca834f7ebabb9f37": [["label"], ": ", ["used"], " % använt över ", ["accounts"], " konton"],
   "39b83a62239554fc": "Återställ riktning för användningsgränsstaplar till standard",
   "1d28859f957f9a4b": "Använt",
-  "4817dcff4ca87b3a": [["elapsed"], " % använt vid det här laget"],
   "291741e84bb0c0fd": "Ändra storlek på bifogade bilder",
   "0385e3e3daecde0e": "Skala bifogade bilder till högst 2000px på den längsta sidan. Stäng av för att behålla originalmåtten upp till 10 MB; vissa leverantörer avvisar för stora bilder i långa trådar. Sparas på den här enheten.",
   "1665f300c7036112": "Återställ storleksändring av bifogade bilder till standard",
@@ -23875,23 +23835,6 @@
   "0e1d060799948b2b": "ChatGPT credits",
   "a8f221defde26fd5": "Separate from your plan allowance and reset credits.",
   "6e944fa4dccc0f2c": "This pairing link or token is not valid: it was already used, has expired, or was mistyped. Create a new one on the computer that runs T3 Code under Settings → Connections.",
-  "7f077a6f7a5a8548": [
-    "Förbered kontexten medan agenten arbetar med ",
-    ["providers"],
-    ". I Codex-tester minskade pauserna från 7–8 sekunder till cirka 20 ms. Codex kräver fjärrkomprimering v2 och tillämpar ändringar nästa tur."
-  ],
-  "e383e5fef833243b": "Byt namn på grupp",
-  "4664bc74668eba7f": "Fråga",
-  "495fcf43280549d1": [["provider"], " behöver ett svar"],
-  "f2491d1cd8ba6272": "Agenten behöver ett svar",
-  "d4f75b155683fe16": "Läser in överhoppade omgångar…",
-  "d97ed11658559960": "Läs in överhoppade omgångar",
-  "cbe29abb29b7b6e7": "Miljö och worktree",
-  "1fdf38562bbcf86e": "Visa ett förutsagt nästa meddelande i det tomma inmatningsfältet efter en omgång med Claude eller Codex. Tab använder det. Varje förslag är en extra cachad begäran i ditt abonnemang. Kräver Codex 0.165+. Claude-trådar uppdateras vid omstart.",
-  "cdeb60d92a16086a": "Når alla repon som ditt Atlassian-konto kan nå. Ge den läs- och skrivåtkomst till repon och pull requests, plus read:user:bitbucket och read:workspace:bitbucket.",
-  "9061c9db0c7c9863": "Byt namn på grupp",
-  "4eee0e126aaba815": "Stäng aviseringen Väckt",
-  "6bf3499c98fc67f2": "Väckt",
   "b6ce3d3b43671157": "Konto",
   "b3f11f03195b5d6b": "Per vecka",
   "9cdef6d684681d39": "Per månad",
@@ -23922,15 +23865,5 @@
   "5cbeab7bc06cd98b": "Låser upp",
   "8f9fffc1bb483d73": [["count"], " enheter"],
   "194095a54a185d97": ["Senaste värdet från ", ["machine"]],
-  "70fa821e7d835c51": "Återställningskrediter",
-  "079c938b15263152": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["shown"], " tråd med pull request"],
-        "other": [["shown"], " trådar med pull request"]
-      }
-    ]
-  ]
+  "70fa821e7d835c51": "Återställningskrediter"
 }

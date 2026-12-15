@@ -11502,8 +11502,6 @@
   "3077560fdab78024": "Zarządzaj zaplanowanymi zadaniami",
   "381a989d1c911bf6": ["Edytuj ", ["title"]],
   "c45431083208136c": ["Uruchom ", ["title"], " teraz"],
-  "f5c63577e3b049cb": ["Wstrzymaj ", ["title"]],
-  "12dba92e457057bd": ["Wznów ", ["title"]],
   "4a98174d589dc462": [
     "następny ",
     {
@@ -11511,7 +11509,6 @@
       "i": 1
     }
   ],
-  "768f1e16f55ea307": "wstrzymane",
   "ac242b57dbfa5259": "Zarządzaj zaplanowanymi zadaniami",
   "d93c0db04f4c8e46": "Edytuj automatyzację",
   "3fe420ed9b5bdb75": "Uruchom teraz",
@@ -23807,41 +23804,9 @@
   "82f94ffdb2c10992": "Wykorzystać kredyt resetu?",
   "2ddc8e12899a5f25": "Wykorzystaj kredyt",
   "41f3328940bf1211": ["Konto ", ["initials"]],
-  "21fbd82ecb2862c7": "Plan",
-  "542b6cc324265cb6": "Przez",
   "b542cf2e60ab1a0a": "Zostało",
-  "d842db45f35ec58e": "Resetuje się",
-  "e686e0ac1986b577": "Równe tempo",
-  "9915572f1f5d2fac": ["Do tej pory zostało ", ["timeLeft"], "%"],
-  "1c882890d60a10ff": "Przywraca",
-  "978ddc74c8ebe025": ["+", ["percent"], "% puli"],
-  "1d276746d73a51bd": "Wykorzystywanie kredytu resetu…",
-  "06ec0d8964fa64d8": [["name"], ": zostało ", ["remaining"], "%"],
-  "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "Limit $0",
   "809a44f7d19a7a67": "Zarządzaj użyciem",
-  "a00e74aaa421c524": "zostało",
-  "79dc57b3b1a40f91": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": [
-        "↻ +",
-        {
-          "i": 2,
-          "v": "v"
-        },
-        "%"
-      ]
-    },
-    " ",
-    "w ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "8bd6f07136317c8f": "Żaden dostawca w wybranych środowiskach nie raportuje limitów subskrypcji.",
   "2bebb2c9c65ced7b": "T3 Code nie może pokazać limitów dla połączeń ChatGPT. Sprawdź użycie w ChatGPT albo użyj logowania subskrypcją Codex CLI, aby zobaczyć limity tutaj.",
   "d57eef71f53204b9": "Koszt",
   "794c799ae95f95cd": "Bez ceny",
@@ -23875,7 +23840,6 @@
   "956bbf714c7aa12a": "Odśwież użycie",
   "d2da9b34a4ad54f6": "Połącz środowisko, aby zobaczyć limity.",
   "7c77c69eb7aa0d05": "Połącz środowisko, aby zobaczyć użycie.",
-  "748868c96e771b99": "Wybierz środowisko, aby zobaczyć limity.",
   "9f69134e21a5865e": "Wybierz środowisko, aby zobaczyć użycie.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "fb8d1b27c581abb5": [
@@ -24519,7 +24483,6 @@
     ["status"],
     ")."
   ],
-  "080ef65b235039f8": "Nieprawidłowy token parowania. Sprawdź token i spróbuj ponownie.",
   "eeb1387135b7fac1": "Przekroczono limit czasu oczekiwania na uwierzytelnioną sesję po bootstrapie.",
   "aee0d3fc14ca731a": "Podaj token parowania, aby kontynuować.",
   "819c3ca502415a0b": "Lokalne środowisko jest wyłączone.",
@@ -25044,7 +25007,6 @@
   "c3a48b9bbe9004ae": "Pokaż wykorzystane limity",
   "3c6389b97a0c96f7": "Wypełniaj paski limitów od 0% do 100% wykorzystania zamiast zmniejszać pozostały limit.",
   "c63e9a5eafa16acb": "użycie limity paski kierunek wykorzystane pozostałe limit procent",
-  "8df7cab528d61531": "wykorzystano",
   "e0baa87d79ec7ed5": [["label"], ": wykorzystano ", ["used"], "%, ", ["resetsIn"]],
   "ce5c14971ba74aae": [["label"], ": wykorzystano ", ["used"], "%"],
   "cdf3d054142d3cdc": [
@@ -25065,11 +25027,9 @@
     "%"
   ],
   "1ce8ed8a85af072d": ["Wykorzystano ", ["used"], "% · okna zostało ", ["timeLeft"], "%"],
-  "aaece382549a115a": [["name"], ": wykorzystano ", ["used"], "%"],
   "ca834f7ebabb9f37": [["label"], ": wykorzystano ", ["used"], "% na ", ["accounts"], " kontach"],
   "39b83a62239554fc": "Zresetuj kierunek pasków limitów użycia do domyślnego",
   "1d28859f957f9a4b": "Wykorzystano",
-  "4817dcff4ca87b3a": ["Do tej pory wykorzystano ", ["elapsed"], "%"],
   "291741e84bb0c0fd": "Zmieniaj rozmiar załączonych obrazów",
   "0385e3e3daecde0e": "Skaluj załączone obrazy do maksymalnie 2000px na dłuższym boku. Wyłącz, aby zachować oryginalne wymiary do 10 MB; niektórzy dostawcy odrzucają zbyt duże obrazy w długich wątkach. Zapisane na tym urządzeniu.",
   "1665f300c7036112": "Przywróć domyślne skalowanie załączonych obrazów",
@@ -25709,23 +25669,6 @@
   "0e1d060799948b2b": "ChatGPT credits",
   "a8f221defde26fd5": "Separate from your plan allowance and reset credits.",
   "6e944fa4dccc0f2c": "This pairing link or token is not valid: it was already used, has expired, or was mistyped. Create a new one on the computer that runs T3 Code under Settings → Connections.",
-  "7f077a6f7a5a8548": [
-    "Przygotowuj kontekst, gdy agent pracuje z ",
-    ["providers"],
-    ". W testach Codex przerwy skróciły się z 7–8 sekund do około 20 ms. Codex wymaga zdalnej kompakcji v2 i stosuje zmiany od następnej tury."
-  ],
-  "e383e5fef833243b": "Zmień nazwę grupy",
-  "4664bc74668eba7f": "Pytanie",
-  "495fcf43280549d1": [["provider"], " potrzebuje odpowiedzi"],
-  "f2491d1cd8ba6272": "Agent potrzebuje odpowiedzi",
-  "d4f75b155683fe16": "Wczytywanie pominiętych tur…",
-  "d97ed11658559960": "Wczytaj pominięte tury",
-  "cbe29abb29b7b6e7": "Środowisko i worktree",
-  "1fdf38562bbcf86e": "Pokazuj przewidywaną następną wiadomość w pustym composerze po turze Claude lub Codex. Tab ją wpisuje. Każda to dodatkowe zapisane żądanie w ramach Twojego planu. Wymaga Codex 0.165+. Wątki Claude aktualizują się po restarcie.",
-  "cdeb60d92a16086a": "Dociera do każdego repozytorium, do którego ma dostęp Twoje konto Atlassian. Nadaj mu dostęp do odczytu i zapisu repozytoriów oraz pull requestów, a także read:user:bitbucket i read:workspace:bitbucket.",
-  "9061c9db0c7c9863": "Zmień nazwę grupy",
-  "4eee0e126aaba815": "Ukryj powiadomienie o obudzeniu",
-  "6bf3499c98fc67f2": "Obudzony",
   "b6ce3d3b43671157": "Konto",
   "b3f11f03195b5d6b": "Tygodniowo",
   "9cdef6d684681d39": "Miesięcznie",
@@ -25756,17 +25699,5 @@
   "5cbeab7bc06cd98b": "Odblokowanie",
   "8f9fffc1bb483d73": ["Urządzenia (", ["count"], ")"],
   "194095a54a185d97": ["Najnowszy odczyt z ", ["machine"]],
-  "70fa821e7d835c51": "Kredyty odnowienia",
-  "079c938b15263152": [
-    [
-      "count",
-      "plural",
-      {
-        "few": [["shown"], " wątki z pull requestem"],
-        "many": [["shown"], " wątków z pull requestem"],
-        "one": [["shown"], " wątek z pull requestem"],
-        "other": [["shown"], " wątku z pull requestem"]
-      }
-    ]
-  ]
+  "70fa821e7d835c51": "Kredyty odnowienia"
 }

@@ -2814,7 +2814,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive", (it) => {
                 status: "running",
                 cwd: process.cwd(),
                 model: modelSelection.model,
-                capabilities: CodexProviderCapabilitiesV2,
+                capabilities: CodexProviderCapabilities,
                 createdAt: now,
                 updatedAt: now,
                 lastError: null,

@@ -960,7 +960,7 @@ function codexRuntimeModeTurnDefaults(runtimeMode: RuntimeMode): {
 }
 
 function usesCodexWorkspaceWriteDefault(
-  runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy,
+  runtimePolicy: ProviderAdapter.ProviderAdapterRuntimePolicy,
 ): boolean {
   return (
     runtimePolicy.sandboxPolicy === undefined &&

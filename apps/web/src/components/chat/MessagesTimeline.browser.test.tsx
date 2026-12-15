@@ -2786,6 +2786,7 @@ it("restores timeline minimap interactivity after mouse release in a thread pop-
     rowIndex: index,
     userText: `Prompt ${index + 1}`,
     assistantText: `Reply ${index + 1}`,
+    failed: false,
   }));
   await using _screen = await render(
     createPortal(

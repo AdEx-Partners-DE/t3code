@@ -58,6 +58,8 @@ function scheduledTaskLookupLayer(tasks: ReadonlyMap<ScheduledTaskId, ScheduledT
       upsert: unsupported,
       setEnabled: unsupported,
       delete: unsupported,
+      setArchived: unsupported,
+      retargetProviderInstance: unsupported,
       deleteForThread: unsupported,
       moveThreadTasks: unsupported,
       runNow: unsupported,
