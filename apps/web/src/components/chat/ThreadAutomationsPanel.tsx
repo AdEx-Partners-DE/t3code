@@ -12,6 +12,7 @@ import {
   type EnvironmentId,
   type ScheduledTask,
   type ThreadId,
+  reportedScheduledRunStatus,
 } from "@t3tools/contracts";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
@@ -49,17 +50,19 @@ import {
 } from "./threadDetailsPanelStyles";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-const STATUS_DOT_CLASS: Record<ScheduledTask["lastRunStatus"], string> = {
+const STATUS_DOT_CLASS: Record<ReturnType<typeof reportedScheduledRunStatus>, string> = {
   never: "bg-muted-foreground/40",
   running: "bg-sky-500",
+  queued: "bg-amber-500",
   succeeded: "bg-emerald-500",
   failed: "bg-destructive",
 };
 
 /** Green says a task is alive, so one that will not start reads neutral. A failure still shows. */
 function statusDotClass(task: ScheduledTask, held: boolean): string {
-  const asleep = (held || !task.enabled) && task.lastRunStatus === "succeeded";
-  return STATUS_DOT_CLASS[asleep ? "never" : task.lastRunStatus];
+  const reported = reportedScheduledRunStatus(task);
+  const asleep = (held || !task.enabled) && reported === "succeeded";
+  return STATUS_DOT_CLASS[asleep ? "never" : reported];
 }
 
 function taskScheduleLine(
