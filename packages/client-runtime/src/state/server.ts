@@ -32,6 +32,7 @@ import {
   USAGE_CONTRACT_VERSION,
   UsageSummary,
   type UsageSummaryInput,
+  type WorkflowRunsAboutInput,
   type WorkflowRunsSnapshot,
   WS_METHODS,
 } from "@t3tools/contracts";
@@ -74,7 +75,12 @@ import * as Persistence from "../platform/persistence.ts";
 import { runCachePersistence } from "./cachePersistence.ts";
 import { persistQuery, type QueryPersistence } from "./queryPersistence.ts";
 import { sameData } from "./sameData.ts";
-import { workflowRunRefreshKey } from "../workflows.ts";
+import {
+  allWorkflowRunNodes,
+  groupWorkflowRuns,
+  type WorkflowRunNode,
+  workflowRunRefreshKey,
+} from "../workflows.ts";
 import {
   currentSession,
   isRpcClientError,
@@ -279,6 +285,12 @@ const visibleTickAtom = makeVisibleTickAtom(
   30_000,
   typeof document === "undefined" ? null : document,
 );
+
+/** A run about an item, with the environment that ran it. */
+export interface WorkflowRunAboutRow {
+  readonly environmentId: EnvironmentId;
+  readonly node: WorkflowRunNode;
+}
 
 /** Shared with the outdated-host update, which reports through the same state. */
 export const serverUpdateStateAtom = Atom.family((environmentId: EnvironmentId) =>
@@ -2042,6 +2054,34 @@ export function createServerEnvironmentAtoms<R, E>(
     },
   });
 
+  // Read when an item's view opens: the live list holds only the newest runs of every subject.
+  const workflowRunsAbout = createEnvironmentRpcQueryAtomFamily(runtime, {
+    label: "environment-data:server:workflows:about",
+    tag: WS_METHODS.workflowsAbout,
+  });
+  // Runs are keyed by the item, not a project, so any machine's automations may have touched it.
+  const workflowRunsAboutEverywhere = Atom.family(
+    ({
+      environmentIds,
+      input,
+    }: {
+      readonly environmentIds: ReadonlyArray<EnvironmentId>;
+      readonly input: WorkflowRunsAboutInput;
+    }) =>
+      Atom.make((get): ReadonlyArray<WorkflowRunAboutRow> =>
+        environmentIds.flatMap((environmentId) => {
+          const about = AsyncResult.getOrElse(
+            get(workflowRunsAbout({ environmentId, input })),
+            () => null,
+          );
+          if (about === null) return [];
+          return allWorkflowRunNodes(groupWorkflowRuns([], about.runs, about.questions)).map(
+            (node) => ({ environmentId, node }),
+          );
+        }),
+      ).pipe(Atom.withLabel("environment-data:server:workflows:about-everywhere")),
+  );
+
   return {
     configValueAtom,
     overrideOpenThreadModels: portfolioCommand(
@@ -2278,11 +2318,8 @@ export function createServerEnvironmentAtoms<R, E>(
       },
       isFinal: (detail) => detail.run.endedAt !== null,
     }),
-    // Read when an item's view opens: the live list holds only the newest runs of every subject.
-    workflowRunsAbout: createEnvironmentRpcQueryAtomFamily(runtime, {
-      label: "environment-data:server:workflows:about",
-      tag: WS_METHODS.workflowsAbout,
-    }),
+    workflowRunsAbout,
+    workflowRunsAboutEverywhere,
     // Read again whenever the server loads the files or finds them wrong, which `revision` says.
     workflowDefinition: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:workflows:definition",
@@ -2316,6 +2353,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:usage-limit-history",
       tag: WS_METHODS.serverGetUsageLimitHistory,
       staleTimeMs: 60_000,
+    }),
+    homeWidgetsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:home-widgets:live",
+      tag: WS_METHODS.homeWidgetsSubscribe,
     }),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads
@@ -2679,6 +2720,18 @@ export function createServerEnvironmentAtoms<R, E>(
     setScheduledTaskArchived: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:set-archived",
       tag: WS_METHODS.scheduledTasksSetArchived,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    applyHomeWidgetEdits: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:home-widget:apply-edits",
+      tag: WS_METHODS.homeWidgetsApplyEdits,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    deleteHomeWidget: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:home-widget:delete",
+      tag: WS_METHODS.homeWidgetsDelete,
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),

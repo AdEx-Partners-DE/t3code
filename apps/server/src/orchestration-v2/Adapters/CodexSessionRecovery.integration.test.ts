@@ -25,6 +25,7 @@ import * as ProviderSessionManager from "../ProviderSessionManager.ts";
 import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
 import * as CodexAdapter from "./CodexAdapter.ts";
 import * as CodexSampleUsage from "../../usage/CodexSampleUsage.ts";
+import * as ServerSettings from "../../serverSettings.ts";
 
 const modelSelection = { instanceId: CodexAdapter.CODEX_DEFAULT_INSTANCE_ID, model: "gpt-5.4" };
 const settings = Schema.decodeSync(CodexSettings)({});
@@ -87,6 +88,7 @@ describe("Codex shared session recovery", () => {
             Layer.mergeAll(
               layerFactory,
               IdAllocator.layer,
+              ServerSettings.layerTest(),
               ServerConfig.layerTest(cwd, { prefix: "t3-codex-session-recovery-config-" }),
             ).pipe(Layer.provideMerge(NodeCrypto.layer), Layer.provideMerge(NodeServices.layer)),
           ),

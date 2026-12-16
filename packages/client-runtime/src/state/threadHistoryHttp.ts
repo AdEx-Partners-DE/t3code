@@ -11,9 +11,9 @@ import {
   withOrchestrationProtocolHeader,
 } from "./environmentHttpAuth.ts";
 
-// Pages hold whole turns, and one agent turn can run to megabytes; see the
-// bounded snapshot timeout for why slow remote links need the longer wait.
-const DEFAULT_THREAD_HISTORY_TIMEOUT_MS = 20_000;
+// The deadline covers the body download, and a page of a long thread over a slow
+// Tailscale or relay link can take far longer than the server needs to build it.
+const DEFAULT_THREAD_HISTORY_TIMEOUT_MS = 60_000;
 
 export const fetchEnvironmentThreadHistoryPage = Effect.fn(
   "clientRuntime.state.fetchEnvironmentThreadHistoryPage",
