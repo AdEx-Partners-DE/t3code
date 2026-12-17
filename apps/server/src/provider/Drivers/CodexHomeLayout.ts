@@ -1,4 +1,4 @@
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's symlink has no type argument, and Windows needs a junction to link a directory without symlink privilege.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's symlink has no type argument, and Windows needs a junction to link without elevation.
 import * as NodeFSP from "node:fs/promises";
 
 import { ProviderDriverKind, type CodexSettings } from "@t3tools/contracts";
@@ -31,14 +31,7 @@ const KNOWN_SHARED_DIRECTORIES = [
   "mcp-oauth-locks",
   "thread-writer-locks",
 ] as const;
-
-/**
- * Written into a shadow home when Windows refuses it a symlink. A marked home
- * links directories with junctions and keeps its files local: see `LinkMode`.
- */
-const LOCAL_FILES_MARKER_NAME = ".t3-local-files";
-const LOCAL_FILES_MARKER_TEXT =
-  "Windows refused T3 Code a symlink in this Codex shadow home. Directories are linked to the Codex home with junctions. Top-level files that were not already linked stay local to this home.\n";
+const KNOWN_SHARED_DIRECTORY_NAMES: ReadonlySet<string> = new Set(KNOWN_SHARED_DIRECTORIES);
 
 // auth.lock guards the shadow home's private auth.json.
 const PRIVATE_ENTRY_NAMES = new Set(["auth.json", "auth.lock", "models_cache.json"]);
@@ -50,15 +43,7 @@ function isPrivateEntryName(entryName: string): boolean {
 }
 
 // Finder maintains metadata separately for each directory, including shadow homes.
-// Codex 0.162 keeps a plugin cache in `.tmp` of whichever home it runs in.
-const SHADOW_LOCAL_ENTRY_NAMES = new Set([
-  "log",
-  "memories",
-  "tmp",
-  ".tmp",
-  ".DS_Store",
-  LOCAL_FILES_MARKER_NAME,
-]);
+const SHADOW_LOCAL_ENTRY_NAMES = new Set(["log", "memories", "tmp", ".DS_Store"]);
 // Shadow homes may create local runtime locks first; replace them with shared links because they guard shared state.
 const REPLACEABLE_SHARED_RUNTIME_ENTRIES = new Set([
   "mcp-oauth-locks",
@@ -122,15 +107,7 @@ export class CodexShadowHomeFileSystemError extends Schema.TaggedError<CodexShad
   "CodexShadowHomeFileSystemError",
   {
     ...CodexShadowHomeContext,
-    operation: Schema.Literals([
-      "readLink",
-      "makeDirectory",
-      "readDirectory",
-      "remove",
-      "symlink",
-      "stat",
-      "writeFile",
-    ]),
+    operation: Schema.Literals(["readLink", "makeDirectory", "readDirectory", "remove", "symlink"]),
     path: Schema.String,
     targetPath: Schema.optional(Schema.String),
     entryName: Schema.optional(Schema.String),
@@ -199,48 +176,16 @@ type LinkState =
       readonly target: string;
     };
 
-// Unprivileged Windows homes use junctions for directories and keep local files.
-// Hard links break on atomic replacement; remember this mode so later symlink
-// privileges do not conflict with files Codex has already created.
-type LinkMode = "symlink" | "junction";
-
-function systemErrorCode(error: PlatformError.PlatformError): unknown {
-  const cause = error.reason.cause;
-  return typeof cause === "object" && cause !== null && "code" in cause ? cause.code : undefined;
-}
-
 function isNotSymlinkError(error: PlatformError.PlatformError): boolean {
-  return error.reason._tag === "Unknown" && systemErrorCode(error) === "EINVAL";
-}
-
-/** Windows refuses a symlink with EPERM, normally because the privilege is missing. */
-function isSymlinkRefusedError(error: PlatformError.PlatformError): boolean {
-  return systemErrorCode(error) === "EPERM";
-}
-
-/** The type `entryPath` resolves to, following links, or `undefined` when it resolves to nothing. */
-const readEntryType = Effect.fn("CodexHomeLayout.readEntryType")(function* (input: {
-  readonly fileSystem: FileSystem.FileSystem;
-  readonly sharedHomePath: string;
-  readonly effectiveHomePath: string;
-  readonly entryPath: string;
-}): Effect.fn.Return<FileSystem.File.Type | undefined, CodexShadowHomeError> {
-  return yield* input.fileSystem.stat(input.entryPath).pipe(
-    Effect.map((info): FileSystem.File.Type | undefined => info.type),
-    Effect.catchTags({
-      PlatformError: (cause) =>
-        cause.reason._tag === "NotFound"
-          ? Effect.undefined
-          : new CodexShadowHomeFileSystemError({
-              sharedHomePath: input.sharedHomePath,
-              effectiveHomePath: input.effectiveHomePath,
-              operation: "stat",
-              path: input.entryPath,
-              cause,
-            }),
-    }),
+  const cause = error.reason.cause;
+  return (
+    error.reason._tag === "Unknown" &&
+    typeof cause === "object" &&
+    cause !== null &&
+    "code" in cause &&
+    cause.code === "EINVAL"
   );
-});
+}
 
 const readLinkState = Effect.fn("CodexHomeLayout.readLinkState")(function* (input: {
   readonly fileSystem: FileSystem.FileSystem;
@@ -268,48 +213,6 @@ const readLinkState = Effect.fn("CodexHomeLayout.readLinkState")(function* (inpu
           cause,
         });
       },
-    }),
-  );
-});
-
-/**
- * Whether Windows has refused this shadow home a symlink before. Anything at
- * the marker path counts, which is exactly when `markLocalFiles` finds it taken.
- */
-const hasLocalFilesMarker = Effect.fn("CodexHomeLayout.hasLocalFilesMarker")(function* (input: {
-  readonly fileSystem: FileSystem.FileSystem;
-  readonly sharedHomePath: string;
-  readonly effectiveHomePath: string;
-}): Effect.fn.Return<boolean, CodexShadowHomeError, Path.Path> {
-  const path = yield* Path.Path;
-  const state = yield* readLinkState({
-    ...input,
-    entryName: LOCAL_FILES_MARKER_NAME,
-    linkPath: path.join(input.effectiveHomePath, LOCAL_FILES_MARKER_NAME),
-  });
-  return state._tag !== "Missing";
-});
-
-const markLocalFiles = Effect.fn("CodexHomeLayout.markLocalFiles")(function* (input: {
-  readonly fileSystem: FileSystem.FileSystem;
-  readonly sharedHomePath: string;
-  readonly effectiveHomePath: string;
-}): Effect.fn.Return<void, CodexShadowHomeError, Path.Path> {
-  const path = yield* Path.Path;
-  const markerPath = path.join(input.effectiveHomePath, LOCAL_FILES_MARKER_NAME);
-  // Exclusive, so the write can never land on something already at that path.
-  yield* input.fileSystem.writeFileString(markerPath, LOCAL_FILES_MARKER_TEXT, { flag: "wx" }).pipe(
-    Effect.catchTags({
-      PlatformError: (cause) =>
-        cause.reason._tag === "AlreadyExists"
-          ? Effect.void
-          : new CodexShadowHomeFileSystemError({
-              sharedHomePath: input.sharedHomePath,
-              effectiveHomePath: input.effectiveHomePath,
-              operation: "writeFile",
-              path: markerPath,
-              cause,
-            }),
     }),
   );
 });
@@ -343,19 +246,13 @@ const removePrivateSymlink = Effect.fn("CodexHomeLayout.removePrivateSymlink")(f
   }
 });
 
-/**
- * Links one shared entry into the shadow home. Returns the link mode for the
- * entries after it, which is `junction` once Windows has refused a symlink.
- */
 const ensureSymlink = Effect.fn("CodexHomeLayout.ensureSymlink")(function* (input: {
   readonly fileSystem: FileSystem.FileSystem;
   readonly sharedHomePath: string;
   readonly effectiveHomePath: string;
   readonly entryName: string;
-  readonly linkMode: LinkMode;
-}): Effect.fn.Return<LinkMode, CodexShadowHomeError, Path.Path> {
+}): Effect.fn.Return<void, CodexShadowHomeError, Path.Path> {
   const path = yield* Path.Path;
-  const canFallBack = yield* HostProcess.isWindows;
   const target = path.join(input.sharedHomePath, input.entryName);
   const link = path.join(input.effectiveHomePath, input.entryName);
   const state = yield* readLinkState({
@@ -363,50 +260,39 @@ const ensureSymlink = Effect.fn("CodexHomeLayout.ensureSymlink")(function* (inpu
     linkPath: link,
   });
 
-  const linkError = (cause: unknown) =>
-    new CodexShadowHomeFileSystemError({
-      sharedHomePath: input.sharedHomePath,
-      effectiveHomePath: input.effectiveHomePath,
-      operation: "symlink",
-      path: link,
-      targetPath: target,
-      entryName: input.entryName,
-      cause,
-    });
-  const targetIsDirectory = readEntryType({ ...input, entryPath: target }).pipe(
-    Effect.map((type) => type === "Directory"),
-  );
-  // A junction only reaches a directory: aimed at a file it is created without
-  // error and then cannot be opened. So a file gets no link, and neither does
-  // an entry that disappeared after the shared home was listed.
-  const createJunction = targetIsDirectory.pipe(
-    Effect.flatMap((isDirectory) =>
-      isDirectory
-        ? Effect.tryPromise({
-            try: () => NodeFSP.symlink(target, link, "junction"),
-            catch: linkError,
-          })
-        : Effect.void,
-    ),
-    Effect.as("junction" as const),
-  );
-  const createSymlink = input.fileSystem.symlink(target, link).pipe(
-    Effect.as("symlink" as const),
+  const createLink = input.fileSystem.symlink(target, link).pipe(
     Effect.catchTags({
       PlatformError: (cause) =>
-        // The home is only marked once the fallback has worked for this entry.
-        canFallBack && isSymlinkRefusedError(cause)
-          ? createJunction.pipe(Effect.tap(() => markLocalFiles(input)))
-          : linkError(cause),
+        new CodexShadowHomeFileSystemError({
+          sharedHomePath: input.sharedHomePath,
+          effectiveHomePath: input.effectiveHomePath,
+          operation: "symlink",
+          path: link,
+          targetPath: target,
+          entryName: input.entryName,
+          cause,
+        }),
     }),
+    // Windows refuses symlinks without Developer Mode, but a junction needs no privilege.
+    // Junctions only link directories on local volumes, so they are only a fallback.
+    Effect.catch((error) =>
+      Effect.gen(function* () {
+        const isDirectory =
+          (yield* HostProcess.isWindows) &&
+          (yield* input.fileSystem.stat(target).pipe(
+            Effect.map((info) => info.type === "Directory"),
+            Effect.orElseSucceed(() => false),
+          ));
+        if (!isDirectory) return yield* error;
+        return yield* Effect.tryPromise({
+          try: () => NodeFSP.symlink(target, link, "junction"),
+          catch: () => error,
+        });
+      }),
+    ),
   );
-  const createLink = input.linkMode === "junction" ? createJunction : createSymlink;
 
   if (state._tag === "NotSymlink") {
-    // Junction mode never links a file, so one found here is no conflict.
-    if (input.linkMode === "junction" && !(yield* targetIsDirectory)) {
-      return input.linkMode;
-    }
     if (!REPLACEABLE_SHARED_RUNTIME_ENTRIES.has(input.entryName)) {
       return yield* new CodexShadowHomeEntryConflictError({
         sharedHomePath: input.sharedHomePath,
@@ -434,11 +320,10 @@ const ensureSymlink = Effect.fn("CodexHomeLayout.ensureSymlink")(function* (inpu
       // Codex deletes a thread lock on release, so one that is left may still guard a live
       // writer. Keep the local directory until a later setup finds none.
       if (lockNames.some((name) => name.endsWith(".lock") && name !== ".coordination.lock")) {
-        yield* Effect.logWarning(
+        return yield* Effect.logWarning(
           "Codex shadow home still has thread writer locks; it will share them on a later setup.",
           { path: link },
         );
-        return input.linkMode;
       }
     }
 
@@ -477,9 +362,8 @@ const ensureSymlink = Effect.fn("CodexHomeLayout.ensureSymlink")(function* (inpu
           }),
       }),
     );
-    return yield* createLink;
+    yield* createLink;
   }
-  return input.linkMode;
 });
 
 const ensureShadowAuthIsPrivate = Effect.fn("CodexHomeLayout.ensureShadowAuthIsPrivate")(
@@ -587,25 +471,38 @@ export const materializeCodexShadowHome = Effect.fn("materializeCodexShadowHome"
     { discard: true },
   );
 
-  let linkMode: LinkMode =
-    (yield* HostProcess.isWindows) &&
-    (yield* hasLocalFilesMarker({
-      fileSystem,
-      sharedHomePath: layout.sharedHomePath,
-      effectiveHomePath,
-    }))
-      ? "junction"
-      : "symlink";
-  for (const entryName of entries) {
-    if (isPrivateEntryName(entryName)) continue;
-    linkMode = yield* ensureSymlink({
-      fileSystem,
-      sharedHomePath: layout.sharedHomePath,
-      effectiveHomePath,
-      entryName,
-      linkMode,
-    });
-  }
+  const isWindows = yield* HostProcess.isWindows;
+  yield* Effect.forEach(
+    entries,
+    (entryName) => {
+      if (isPrivateEntryName(entryName)) {
+        return Effect.void;
+      }
+      const linked = ensureSymlink({
+        fileSystem,
+        sharedHomePath: layout.sharedHomePath,
+        effectiveHomePath,
+        entryName,
+      });
+      // Without Developer Mode, Windows refuses to symlink a file, and Codex then creates its own
+      // copy in the shadow home. Either way the entry stays local instead of disabling the provider.
+      return isWindows && !KNOWN_SHARED_DIRECTORY_NAMES.has(entryName)
+        ? linked.pipe(
+            Effect.catchIf(
+              (error) =>
+                error._tag === "CodexShadowHomeEntryConflictError" ||
+                (error._tag === "CodexShadowHomeFileSystemError" && error.operation === "symlink"),
+              (error) =>
+                Effect.logDebug("Codex shadow home entry is not shared.", {
+                  entryName,
+                  detail: error.message,
+                }),
+            ),
+          )
+        : linked;
+    },
+    { discard: true },
+  );
 
   yield* ensureShadowAuthIsPrivate({
     fileSystem,
