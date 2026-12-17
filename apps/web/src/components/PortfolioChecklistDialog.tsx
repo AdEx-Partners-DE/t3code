@@ -2,7 +2,8 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ProjectId, ThreadChecklistItem, ThreadId } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { part, plural, useGT, useMessages } from "gt-react";
+import { useState } from "react";
 
 import { useEnvironmentQuery } from "../state/query";
 import { serverEnvironment } from "../state/server";
@@ -58,9 +59,12 @@ export function PortfolioChecklistDialog({
   readonly initialStatus?: ThreadChecklistItem["status"] | undefined;
   readonly onClose: () => void;
 }) {
+  const gt = useGT();
+  const m = useMessages();
   const navigate = useNavigate();
-  const input = useMemo(() => ({}), []);
-  const query = useEnvironmentQuery(serverEnvironment.threadChecklists({ environmentId, input }));
+  const query = useEnvironmentQuery(
+    serverEnvironment.threadChecklists({ environmentId, input: {} }),
+  );
   const refresh = useAtomCommand(serverEnvironment.refreshThreadChecklist, "update checklist");
   const allowed = useAtomValue(
     serverEnvironment.refreshThreadChecklist.permissionAtom(environmentId),
@@ -71,9 +75,8 @@ export function PortfolioChecklistDialog({
   // Threads whose checklist is being rewritten after an item was given back to the model.
   const [rewriting, setRewriting] = useState<ReadonlySet<string>>(() => new Set());
 
-  const checklistByThread = useMemo(
-    () => new Map((query.data?.checklists ?? []).map((entry) => [entry.threadId as string, entry])),
-    [query.data],
+  const checklistByThread = new Map(
+    (query.data?.checklists ?? []).map((entry) => [entry.threadId as string, entry]),
   );
   const mine = threads.filter((thread) => thread.environmentId === environmentId);
   const rows = mine.map((thread) => {
@@ -146,15 +149,11 @@ export function PortfolioChecklistDialog({
     >
       <DialogPopup className="max-w-3xl">
         <DialogHeader>
-          <DialogTitle>All open threads</DialogTitle>
+          <DialogTitle>{gt`All open threads`}</DialogTitle>
           <DialogDescription>
-            What the checklists of your open threads say, together.{" "}
-            {rows.filter((row) => row.checklist !== null).length} of {rows.length} threads have a
-            checklist
             {toUpdate.length > 0
-              ? `, ${toUpdate.length} ${toUpdate.length === 1 ? "is" : "are"} missing or behind`
-              : ""}
-            .
+              ? gt`What the checklists of your open threads say, together. ${{ written: rows.filter((row) => row.checklist !== null).length }} of ${{ total: rows.length }} threads have a checklist, ${plural({ missing: toUpdate.length }, { one: part`${{ missing: toUpdate.length }} is`, other: part`${{ missing: toUpdate.length }} are` })} missing or behind.`
+              : gt`What the checklists of your open threads say, together. ${{ written: rows.filter((row) => row.checklist !== null).length }} of ${{ total: rows.length }} threads have a checklist.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -168,7 +167,7 @@ export function PortfolioChecklistDialog({
             >
               {CHECKLIST_STATUS_ORDER.map((entry) => (
                 <Toggle key={entry} value={entry}>
-                  {CHECKLIST_STATUS_LABEL[entry]} · {counts[entry]}
+                  {m(CHECKLIST_STATUS_LABEL[entry])} · {counts[entry]}
                 </Toggle>
               ))}
             </ToggleGroup>
@@ -179,23 +178,23 @@ export function PortfolioChecklistDialog({
               onClick={() => void updateBatch()}
             >
               {progress !== null
-                ? `Reading ${progress.done + 1} of ${progress.total}…`
+                ? gt`Reading ${{ current: progress.done + 1 }} of ${{ total: progress.total }}…`
                 : rewriting.size > 0
-                  ? `Reading ${rewriting.size === 1 ? "1 thread" : `${rewriting.size} threads`}…`
+                  ? gt`Reading ${plural({ count: rewriting.size }, { one: part`${{ count: rewriting.size }} thread`, other: part`${{ count: rewriting.size }} threads` })}…`
                   : toUpdate.length === 0
-                    ? "All checklists are current"
-                    : `Write ${Math.min(REFRESH_BATCH, toUpdate.length)} missing or outdated`}
+                    ? gt`All checklists are current`
+                    : gt`Write ${{ count: Math.min(REFRESH_BATCH, toUpdate.length) }} missing or outdated`}
             </Button>
           </div>
           {query.data === null ? (
             <p className="text-sm text-muted-foreground" role="status">
-              Loading…
+              {gt`Loading…`}
             </p>
           ) : shown.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {counts[status] === 0 && rows.every((row) => row.checklist === null)
-                ? "No thread has a checklist yet. Write them with the button above, or open a thread."
-                : `Nothing under "${CHECKLIST_STATUS_LABEL[status]}".`}
+                ? gt`No thread has a checklist yet. Write them with the button above, or open a thread.`
+                : gt`Nothing under "${{ group: m(CHECKLIST_STATUS_LABEL[status]) }}".`}
             </p>
           ) : (
             <ul className="flex flex-col gap-3">
@@ -217,11 +216,13 @@ export function PortfolioChecklistDialog({
                     </button>
                     <span className="shrink-0 text-2xs text-muted-foreground">
                       {rewriting.has(row.thread.id) ? (
-                        "Reading the thread…"
+                        gt`Reading the thread…`
                       ) : (
                         <>
-                          {row.checklist ? relativeLabel(row.checklist.generatedAt) : ""}
-                          {row.behind ? " · behind" : ""}
+                          {row.checklist ? relativeLabel(row.checklist.generatedAt, m) : ""}
+                          {row.behind
+                            ? ` · ${gt({ context: "a checklist older than its thread" })`behind`}`
+                            : ""}
                         </>
                       )}
                     </span>
@@ -231,14 +232,14 @@ export function PortfolioChecklistDialog({
                       <li key={item.text}>
                         <ChecklistItemMenu
                           item={item}
-                          showLabel="Open the thread at this point"
+                          showLabel={gt`Open the thread at this point`}
                           onShow={() => {
                             openThread(row.thread);
                             if (item.messageId !== undefined) {
                               revealInTimelineWhenLoaded(item.messageId);
                             }
                           }}
-                          takeUpLabel="Take up in that thread's composer"
+                          takeUpLabel={gt`Take up in that thread's composer`}
                           onTakeUp={() => {
                             quoteChecklistItem(
                               scopeThreadRef(row.thread.environmentId, row.thread.id),

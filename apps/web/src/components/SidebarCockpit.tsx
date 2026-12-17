@@ -5,7 +5,8 @@ import { AsyncResult } from "effect/reactivity";
 import * as Schema from "effect/Schema";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { part, plural, select, T, useGT, useMessages, Var } from "gt-react";
+import { useEffect, useState } from "react";
 
 import {
   deriveCockpitAlerts,
@@ -73,6 +74,7 @@ export function SidebarCockpit({
   /** Opens the checklists of all open threads on the given group of items. */
   readonly onOpenChecklists: (status: ThreadChecklistItem["status"]) => void;
 }) {
+  const gt = useGT();
   const [expanded, setExpanded] = useLocalStorage(COCKPIT_EXPANDED_KEY, true, Schema.Boolean);
   const blockedShare = summary.open === 0 ? 0 : Math.round((summary.needYou / summary.open) * 100);
   return (
@@ -88,12 +90,13 @@ export function SidebarCockpit({
         ) : (
           <ChevronRightIcon className="size-3 shrink-0" />
         )}
-        <span className="font-medium">Cockpit</span>
+        <span className="font-medium">{gt`Cockpit`}</span>
         {expanded ? null : (
           <span className="min-w-0 truncate tabular-nums">
-            {summary.open} open · {summary.working + summary.waiting} active · {summary.needYou}{" "}
-            need you
-            {filter === null ? "" : ` · list shows ${FILTER_LABEL[filter].toLowerCase()} only`}
+            {gt`${{ open: summary.open }} open · ${{ active: summary.working + summary.waiting }} active · ${{ needYou: summary.needYou }} need you`}
+            {filter === null
+              ? ""
+              : ` · ${gt`list shows ${select({ filter }, { working: "active", needYou: "need you", idle: "idle" })} only`}`}
           </span>
         )}
       </button>
@@ -101,7 +104,7 @@ export function SidebarCockpit({
         <div className="mt-1 flex flex-col gap-1.5">
           <div className="grid grid-cols-4 gap-1">
             <CockpitStat
-              label="Open"
+              label={gt({ context: "count of open threads" })`Open`}
               value={summary.open}
               pressed={filter === null}
               onClick={() => onFilter(null)}
@@ -109,20 +112,20 @@ export function SidebarCockpit({
             {/* "Active", not "Working": the count also holds threads that wait on
                 background work, whose rows say "Waiting". */}
             <CockpitStat
-              label="Active"
+              label={gt({ context: "count of working threads" })`Active`}
               value={summary.working + summary.waiting}
               pressed={filter === "working"}
               onClick={() => onFilter(filter === "working" ? null : "working")}
             />
             <CockpitStat
-              label="Need you"
+              label={gt({ context: "count of threads waiting on the user" })`Need you`}
               value={summary.needYou}
               emphasis={summary.needYou > 0}
               pressed={filter === "needYou"}
               onClick={() => onFilter(filter === "needYou" ? null : "needYou")}
             />
             <CockpitStat
-              label="Idle"
+              label={gt({ context: "count of threads standing still" })`Idle`}
               value={summary.idle}
               pressed={filter === "idle"}
               onClick={() => onFilter(filter === "idle" ? null : "idle")}
@@ -131,22 +134,24 @@ export function SidebarCockpit({
           {filter === null ? null : (
             <div className="flex items-center gap-1.5">
               <span className="font-medium text-sidebar-foreground">
-                List shows {FILTER_LABEL[filter].toLowerCase()} only
+                {gt`List shows ${select({ filter }, { working: "active", needYou: "need you", idle: "idle" })} only`}
               </span>
               <button
                 type="button"
                 onClick={() => onFilter(null)}
                 className="cursor-pointer rounded-sm underline underline-offset-2 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
               >
-                show all
+                {gt`show all`}
               </button>
             </div>
           )}
           <div className="tabular-nums">
             {summary.open === 0
-              ? "No open threads."
-              : `${blockedShare}% of open threads wait on you` +
-                (summary.waiting > 0 ? ` · ${summary.waiting} on background work` : "")}
+              ? gt`No open threads.`
+              : gt`${{ share: blockedShare }}% of open threads wait on you` +
+                (summary.waiting > 0
+                  ? ` · ${gt`${{ count: summary.waiting }} on background work`}`
+                  : "")}
           </div>
           {environmentId === null ? null : (
             <CockpitWaitingQueues
@@ -176,12 +181,6 @@ export function SidebarCockpit({
     </div>
   );
 }
-
-const FILTER_LABEL: Record<OpenThreadFilter, string> = {
-  working: "Active",
-  needYou: "Need you",
-  idle: "Idle",
-};
 
 /** One count; a click narrows the thread list to that group. */
 function CockpitStat(props: {
@@ -233,8 +232,8 @@ function CockpitWaitingQueues({
   readonly filterOn: boolean;
   readonly onFilter: (threadIds: ReadonlySet<string> | null) => void;
 }) {
-  const input = useMemo(() => ({}), []);
-  const result = useAtomValue(serverEnvironment.threadChecklists({ environmentId, input }));
+  const result = useAtomValue(serverEnvironment.threadChecklists({ environmentId, input: {} }));
+  const gt = useGT();
   const alerts = deriveCockpitAlerts(Option.getOrNull(AsyncResult.value(result)), nowMs);
   const alertClassName =
     "cursor-pointer self-start rounded-sm text-left font-medium tabular-nums text-warning-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset";
@@ -242,8 +241,7 @@ function CockpitWaitingQueues({
   const holdLine =
     alerts.updateHoldMs === null ? null : (
       <span data-testid="sidebar-cockpit-update-hold" className="font-medium tabular-nums">
-        An update is waiting to go in: tasks start again in {formatWait(alerts.updateHoldMs)} at the
-        latest
+        {gt`An update is waiting to go in: tasks start again in ${{ wait: formatWait(alerts.updateHoldMs) }} at the latest`}
       </span>
     );
   const { questions, quietRuns, heavyContexts, waitingQueues } = alerts;
@@ -255,9 +253,7 @@ function CockpitWaitingQueues({
         onClick={() => onFilter(questions.threadIds)}
         className={alertClassName}
       >
-        {questions.threadIds.size}{" "}
-        {questions.threadIds.size === 1 ? "thread waits" : "threads wait"} for your answer, the
-        longest for {formatWait(questions.longestMs)}
+        {gt`${plural({ count: questions.threadIds.size }, { one: part`${{ count: questions.threadIds.size }} thread waits`, other: part`${{ count: questions.threadIds.size }} threads wait` })} for your answer, the longest for ${{ wait: formatWait(questions.longestMs) }}`}
       </button>
     );
   const quietLine =
@@ -268,8 +264,7 @@ function CockpitWaitingQueues({
         onClick={() => onFilter(quietRuns.threadIds)}
         className={alertClassName}
       >
-        {quietRuns.threadIds.size} running {quietRuns.threadIds.size === 1 ? "turn" : "turns"}{" "}
-        without a sign of life for {formatWait(quietRuns.longestMs)}
+        {gt`${plural({ count: quietRuns.threadIds.size }, { one: part`${{ count: quietRuns.threadIds.size }} running turn`, other: part`${{ count: quietRuns.threadIds.size }} running turns` })} without a sign of life for ${{ wait: formatWait(quietRuns.longestMs) }}`}
       </button>
     );
   const contextLine =
@@ -280,10 +275,7 @@ function CockpitWaitingQueues({
         onClick={() => onFilter(heavyContexts.threadIds)}
         className="cursor-pointer self-start rounded-sm text-left tabular-nums hover:text-sidebar-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
       >
-        {heavyContexts.threadIds.size}{" "}
-        {heavyContexts.threadIds.size === 1 ? "thread carries" : "threads carry"} over{" "}
-        {formatTokens(HEAVY_CONTEXT_TOKENS)} context, the largest{" "}
-        {formatTokens(heavyContexts.largestTokens)}: compact or start a new thread
+        {gt`${plural({ count: heavyContexts.threadIds.size }, { one: part`${{ count: heavyContexts.threadIds.size }} thread carries`, other: part`${{ count: heavyContexts.threadIds.size }} threads carry` })} over ${{ limit: formatTokens(HEAVY_CONTEXT_TOKENS) }} context, the largest ${{ largest: formatTokens(heavyContexts.largestTokens) }}: compact or start a new thread`}
       </button>
     );
   if (waitingQueues === null) {
@@ -299,7 +291,7 @@ function CockpitWaitingQueues({
             onClick={() => onFilter(null)}
             className="cursor-pointer self-start rounded-sm underline underline-offset-2 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
           >
-            List shows selected threads only · show all
+            {gt`List shows selected threads only · show all`}
           </button>
         ) : null}
       </>
@@ -320,11 +312,9 @@ function CockpitWaitingQueues({
         className="cursor-pointer self-start rounded-sm text-left tabular-nums hover:text-sidebar-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
       >
         <span className={waitingQueues.stale ? "font-medium text-warning-foreground" : undefined}>
-          {waitingQueues.messages}{" "}
-          {waitingQueues.messages === 1 ? "message waits" : "messages wait"} in {threadCount}{" "}
-          {threadCount === 1 ? "thread" : "threads"}, oldest {formatWait(waitingQueues.oldestMs)}
+          {gt`${plural({ messages: waitingQueues.messages }, { one: part`${{ messages: waitingQueues.messages }} message waits`, other: part`${{ messages: waitingQueues.messages }} messages wait` })} in ${plural({ threads: threadCount }, { one: part`${{ threads: threadCount }} thread`, other: part`${{ threads: threadCount }} threads` })}, oldest ${{ wait: formatWait(waitingQueues.oldestMs) }}`}
         </span>
-        {filterOn ? " · show all" : ""}
+        {filterOn ? ` · ${gt`show all`}` : ""}
       </button>
     </>
   );
@@ -338,8 +328,8 @@ function CockpitChecklists({
   readonly environmentId: EnvironmentId;
   readonly onOpen: (status: ThreadChecklistItem["status"]) => void;
 }) {
-  const input = useMemo(() => ({}), []);
-  const result = useAtomValue(serverEnvironment.threadChecklists({ environmentId, input }));
+  const result = useAtomValue(serverEnvironment.threadChecklists({ environmentId, input: {} }));
+  const gt = useGT();
   const checklists = Option.getOrNull(AsyncResult.value(result))?.checklists ?? null;
   const count = (status: string) =>
     (checklists ?? []).reduce(
@@ -347,7 +337,7 @@ function CockpitChecklists({
       0,
     );
   const attention = count("attention");
-  const part =
+  const partClass =
     "cursor-pointer rounded-sm tabular-nums hover:text-sidebar-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset";
   if (checklists === null || checklists.length === 0) {
     return (
@@ -355,9 +345,9 @@ function CockpitChecklists({
         type="button"
         data-testid="sidebar-cockpit-checklists"
         onClick={() => onOpen("attention")}
-        className={`${part} self-start text-left`}
+        className={`${partClass} self-start text-left`}
       >
-        Checklists of all threads
+        {gt`Checklists of all threads`}
       </button>
     );
   }
@@ -367,18 +357,18 @@ function CockpitChecklists({
       <button
         type="button"
         onClick={() => onOpen("attention")}
-        className={`${part} ${attention > 0 ? "font-medium text-destructive" : ""}`}
+        className={`${partClass} ${attention > 0 ? "font-medium text-destructive" : ""}`}
       >
-        {attention} {attention === 1 ? "point needs" : "points need"} you
+        {gt`${plural({ attention }, { one: part`${{ attention }} point needs`, other: part`${{ attention }} points need` })} you`}
       </button>
-      <button type="button" onClick={() => onOpen("open")} className={part}>
-        {count("open")} open
+      <button type="button" onClick={() => onOpen("open")} className={partClass}>
+        {gt({ context: "checklist points" })`${{ count: count("open") }} open`}
       </button>
-      <button type="button" onClick={() => onOpen("backlog")} className={part}>
-        {count("backlog")} backlog
+      <button type="button" onClick={() => onOpen("backlog")} className={partClass}>
+        {gt({ context: "checklist points" })`${{ count: count("backlog") }} backlog`}
       </button>
-      <button type="button" onClick={() => onOpen("done")} className={part}>
-        {count("done")} done
+      <button type="button" onClick={() => onOpen("done")} className={partClass}>
+        {gt({ context: "checklist points" })`${{ count: count("done") }} done`}
       </button>
     </div>
   );
@@ -392,28 +382,29 @@ function CockpitBurn({
   readonly environmentId: EnvironmentId;
   readonly nowMs: number;
 }) {
+  const gt = useGT();
   // Whole hours, so the query key holds still between renders.
   const sinceMs = Math.floor(nowMs / HOUR_MS) * HOUR_MS - BURN_HOURS * HOUR_MS;
-  const input = useMemo(() => ({ since: new Date(sinceMs).toISOString() }), [sinceMs]);
+  const input = { since: new Date(sinceMs).toISOString() };
   const result = useAtomValue(serverEnvironment.usageLimitHistory({ environmentId, input }));
   const history = Option.getOrNull(AsyncResult.value(result));
-  const burn = useMemo(
-    () =>
-      history === null
-        ? null
-        : buildUsageBurn({ points: history.points, nowMs, hours: BURN_HOURS }),
-    [history, nowMs],
-  );
+  const burn =
+    history === null ? null : buildUsageBurn({ points: history.points, nowMs, hours: BURN_HOURS });
   const navigate = useNavigate();
   if (burn === null || history === null || history.points.length === 0) return null;
   const scale = Math.max(burn.peak, 1);
   const barWidth = 100 / BURN_HOURS;
+  const bars = burn.perHour.map((value, index) => ({
+    startMs: sinceMs + index * HOUR_MS,
+    x: index * barWidth + 0.4,
+    value,
+  }));
   return (
     // The numbers behind the bars live on the Usage page; a click goes there.
     <button
       type="button"
       onClick={() => void navigate({ to: "/usage" })}
-      aria-label="Open usage"
+      aria-label={gt`Open usage`}
       className="flex cursor-pointer items-end gap-2 rounded-sm text-left hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
       data-testid="sidebar-cockpit-burn"
     >
@@ -421,16 +412,15 @@ function CockpitBurn({
         viewBox="0 0 100 24"
         preserveAspectRatio="none"
         role="img"
-        aria-label={`Allowance used per hour over the last ${BURN_HOURS} hours`}
+        aria-label={gt`Allowance used per hour over the last ${{ hours: BURN_HOURS }} hours`}
         className="h-6 min-w-0 flex-1 text-sidebar-foreground/60"
       >
-        {burn.perHour.map((value, index) => {
+        {bars.map(({ startMs, x, value }) => {
           const height = Math.max(value > 0 ? 1.5 : 0.5, (value / scale) * 24);
           return (
             <rect
-              // Bars are positional; the hour is the identity.
-              key={index}
-              x={index * barWidth + 0.4}
+              key={startMs}
+              x={x}
               y={24 - height}
               width={barWidth - 0.8}
               height={height}
@@ -441,10 +431,12 @@ function CockpitBurn({
         })}
       </svg>
       <span className="shrink-0 text-right tabular-nums">
-        <span className="font-medium text-sidebar-foreground">
-          {burn.lastHour.toFixed(burn.lastHour >= 10 ? 0 : 1)}
-        </span>{" "}
-        pts/h
+        <T>
+          <span className="font-medium text-sidebar-foreground">
+            <Var>{burn.lastHour.toFixed(burn.lastHour >= 10 ? 0 : 1)}</Var>
+          </span>{" "}
+          pts/h
+        </T>
       </span>
     </button>
   );
@@ -463,6 +455,7 @@ function useStandingModelOverride(environmentId: EnvironmentId): StandingOverrid
   const connected = useEnvironment(environmentId)?.connection.phase === "connected";
   const readOverride = useAtomCommand(serverEnvironment.overrideOpenThreadModels);
   const [standing, setStanding] = useState<StandingOverride | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the server has no push for the override, so it is read on connect and on window focus
   useEffect(() => {
     if (!allowed || !connected) return;
     let current = true;
@@ -493,6 +486,8 @@ function CockpitStandingOverride({
   const providers =
     useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
   const standing = useStandingModelOverride(environmentId);
+  const gt = useGT();
+  const m = useMessages();
   const navigate = useNavigate();
   const line =
     standing === null
@@ -502,6 +497,7 @@ function CockpitStandingOverride({
           (instanceId) =>
             providers.find((provider) => provider.instanceId === instanceId)?.displayName ??
             instanceId,
+          m,
         );
   if (line === null || standing === null) return null;
   const off = threadsOffModelRule(
@@ -519,8 +515,8 @@ function CockpitStandingOverride({
       {line}.{" "}
       {off === null || off === 0
         ? null
-        : `${off} open ${off === 1 ? "thread differs" : "threads differ"} from it. `}
-      <span className="underline underline-offset-2">Change</span>
+        : `${gt`${plural({ off }, { one: part`${{ off }} open thread differs`, other: part`${{ off }} open threads differ` })} from it.`} `}
+      <span className="underline underline-offset-2">{gt`Change`}</span>
     </button>
   );
 }
@@ -541,31 +537,25 @@ function CockpitAccountBalance({
     useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
   // Whole days, so the query key holds still between renders; the same span the Limits view uses.
   const sinceMs = Math.floor(nowMs / DAY_MS) * DAY_MS - (BALANCE_DAYS - 1) * DAY_MS;
-  const input = useMemo(() => ({ since: new Date(sinceMs).toISOString() }), [sinceMs]);
+  const input = { since: new Date(sinceMs).toISOString() };
   const result = useAtomValue(serverEnvironment.usageLimitHistory({ environmentId, input }));
   const history = Option.getOrNull(AsyncResult.value(result));
   const standing = useStandingModelOverride(environmentId);
-  const overrideInstanceIds = useMemo(
-    () =>
-      standing === null
-        ? []
-        : [standing.tasks, standing.adhoc].flatMap((part) =>
-            part?.model === undefined || part.keepOwnAccount === true
-              ? []
-              : [part.model.instanceId],
-          ),
-    [standing],
-  );
-  const hint = useMemo(() => {
-    if (history === null || overrideInstanceIds.length === 0) return null;
-    const accounts = buildUsageLimitTrend({ history, providers, sinceMs, nowMs });
-    return accountBalanceHint({
-      accounts,
-      overrideInstanceIds,
-      driverOf: (instanceId) =>
-        providers.find((provider) => provider.instanceId === instanceId)?.driver,
-    });
-  }, [history, overrideInstanceIds, providers, sinceMs, nowMs]);
+  const overrideInstanceIds =
+    standing === null
+      ? []
+      : [standing.tasks, standing.adhoc].flatMap((part) =>
+          part?.model === undefined || part.keepOwnAccount === true ? [] : [part.model.instanceId],
+        );
+  const hint =
+    history === null || overrideInstanceIds.length === 0
+      ? null
+      : accountBalanceHint({
+          accounts: buildUsageLimitTrend({ history, providers, sinceMs, nowMs }),
+          overrideInstanceIds,
+          driverOf: (instanceId) =>
+            providers.find((provider) => provider.instanceId === instanceId)?.driver,
+        });
   const navigate = useNavigate();
   if (hint === null) return null;
   return (
@@ -575,12 +565,18 @@ function CockpitAccountBalance({
       className="cursor-pointer rounded-sm text-left hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
       data-testid="sidebar-cockpit-account-balance"
     >
-      <span className="font-medium text-sidebar-foreground">{hint.from.name}</span> runs out{" "}
-      {balanceTimeFormat.format(new Date(hint.from.emptyAt))}, before its reset{" "}
-      {balanceTimeFormat.format(new Date(hint.from.resetsAt))}.{" "}
-      <span className="font-medium text-sidebar-foreground">{hint.to.name}</span> would leave{" "}
-      {hint.to.unusedPercent}% unused.{" "}
-      <span className="underline underline-offset-2">Move work</span>
+      <T>
+        <span className="font-medium text-sidebar-foreground">
+          <Var>{hint.from.name}</Var>
+        </span>{" "}
+        runs out <Var>{balanceTimeFormat.format(new Date(hint.from.emptyAt))}</Var>, before its
+        reset <Var>{balanceTimeFormat.format(new Date(hint.from.resetsAt))}</Var>.{" "}
+        <span className="font-medium text-sidebar-foreground">
+          <Var>{hint.to.name}</Var>
+        </span>{" "}
+        would leave <Var>{hint.to.unusedPercent}</Var>% unused.{" "}
+        <span className="underline underline-offset-2">Move work</span>
+      </T>
     </button>
   );
 }

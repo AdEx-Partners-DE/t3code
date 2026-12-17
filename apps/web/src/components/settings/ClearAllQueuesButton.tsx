@@ -5,7 +5,8 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { Atom } from "effect/reactivity";
-import { useMemo, useState } from "react";
+import { part, plural, useGT } from "gt-react";
+import { useState } from "react";
 
 import { randomUUID } from "~/lib/utils";
 import { ensureLocalApi } from "../../localApi";
@@ -19,24 +20,21 @@ const RESTORE_WINDOW_MINUTES = 24 * 60;
 
 /** Empties every thread's queue on the selected environments, after asking, and puts cleared messages back. */
 export function ClearAllQueuesButton() {
+  const gt = useGT();
   const { connectedEnvironments } = useSettingsScope();
   const clear = useAtomCommand(serverEnvironment.clearAllQueues);
   const restore = useAtomCommand(serverEnvironment.clearAllQueues);
   const [pending, setPending] = useState(false);
   const allowed = useAtomValue(
-    useMemo(
-      () =>
-        Atom.make((get) =>
-          connectedEnvironments.filter((environment) =>
-            get(serverEnvironment.clearAllQueues.permissionAtom(environment.environmentId)),
-          ),
-        ),
-      [connectedEnvironments],
+    Atom.make((get) =>
+      connectedEnvironments.filter((environment) =>
+        get(serverEnvironment.clearAllQueues.permissionAtom(environment.environmentId)),
+      ),
     ),
   );
   const run = async () => {
     const confirmed = await ensureLocalApi().dialogs.confirm(
-      "Remove every queued message in every thread? Runs under way go on. You can restore them for 24 hours.",
+      gt`Remove every queued message in every thread? Runs under way go on. You can restore them for 24 hours.`,
       { variant: "destructive" },
     );
     if (!confirmed) return;
@@ -54,13 +52,13 @@ export function ClearAllQueuesButton() {
             type: "success",
             title:
               threads === 0
-                ? `Nothing was queued on ${environment.label}`
-                : `Cleared the queue of ${threads} ${threads === 1 ? "thread" : "threads"} on ${environment.label}`,
+                ? gt`Nothing was queued on ${{ label: environment.label }}`
+                : gt`Cleared the queue of ${plural({ threads }, { one: part`${{ threads }} thread`, other: part`${{ threads }} threads` })} on ${{ label: environment.label }}`,
           });
         } else if (!isAtomCommandInterrupted(result)) {
           toastManager.add({
             type: "error",
-            title: `Could not clear the queues on ${environment.label}`,
+            title: gt`Could not clear the queues on ${{ label: environment.label }}`,
             description: String(squashAtomCommandFailure(result)),
           });
         }
@@ -70,7 +68,7 @@ export function ClearAllQueuesButton() {
   };
   const restoreAll = async () => {
     const confirmed = await ensureLocalApi().dialogs.confirm(
-      "Put back every message that Clear queue removed in the last 24 hours? Each goes back into its thread's queue once.",
+      gt`Put back every message that Clear queue removed in the last 24 hours? Each goes back into its thread's queue once.`,
     );
     if (!confirmed) return;
     setPending(true);
@@ -92,18 +90,18 @@ export function ClearAllQueuesButton() {
             type: "success",
             title:
               messages === 0 && heldBack === 0
-                ? `Nothing to restore on ${environment.label}`
-                : `Put back ${messages} ${messages === 1 ? "message" : "messages"} in ${threads} ${threads === 1 ? "thread" : "threads"} on ${environment.label}`,
+                ? gt`Nothing to restore on ${{ label: environment.label }}`
+                : gt`Put back ${plural({ messages }, { one: part`${{ messages }} message`, other: part`${{ messages }} messages` })} in ${plural({ threads }, { one: part`${{ threads }} thread`, other: part`${{ threads }} threads` })} on ${{ label: environment.label }}`,
             ...(heldBack > 0
               ? {
-                  description: `${heldBack} more ${heldBack === 1 ? "waits" : "wait"} in threads that stand still: they would start at once. Turn off "Pause all queues", then restore again.`,
+                  description: gt`${plural({ heldBack }, { one: part`${{ heldBack }} more waits`, other: part`${{ heldBack }} more wait` })} in threads that stand still: they would start at once. Turn off "Pause all queues", then restore again.`,
                 }
               : {}),
           });
         } else if (!isAtomCommandInterrupted(result)) {
           toastManager.add({
             type: "error",
-            title: `Could not restore the queues on ${environment.label}`,
+            title: gt`Could not restore the queues on ${{ label: environment.label }}`,
             description: String(squashAtomCommandFailure(result)),
           });
         }
@@ -119,7 +117,7 @@ export function ClearAllQueuesButton() {
         disabled={pending || allowed.length === 0}
         onClick={() => void restoreAll()}
       >
-        Restore cleared
+        {gt`Restore cleared`}
       </Button>
       <Button
         size="xs"
@@ -127,7 +125,7 @@ export function ClearAllQueuesButton() {
         disabled={pending || allowed.length === 0}
         onClick={() => void run()}
       >
-        Clear all queues
+        {gt`Clear all queues`}
       </Button>
     </div>
   );

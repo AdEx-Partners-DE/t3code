@@ -13,6 +13,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { useNavigation } from "@react-navigation/native";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
+import { part, plural, useGT } from "gt-react-native";
 import { useMemo } from "react";
 import { Pressable, View } from "react-native";
 
@@ -34,6 +35,7 @@ export function HomeCockpit({
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, "resume queues");
   const navigation = useNavigation();
+  const gt = useGT();
   const tasks = useEnvironmentQuery(serverEnvironment.scheduledTasksLive({ environmentId, input }))
     .data?.tasks;
   const automations = formatAutomationsSummary(
@@ -46,27 +48,25 @@ export function HomeCockpit({
   );
   const alerts = deriveCockpitAlerts(Option.getOrNull(AsyncResult.value(result)), nowMs);
   const { questions, quietRuns, heavyContexts, waitingQueues } = alerts;
+  const queuesLine = (queues: NonNullable<typeof waitingQueues>) =>
+    gt`${plural({ messages: queues.messages }, { one: part`${{ messages: queues.messages }} message waits`, other: part`${{ messages: queues.messages }} messages wait` })} in ${plural({ threads: queues.threadIds.size }, { one: part`${{ threads: queues.threadIds.size }} thread`, other: part`${{ threads: queues.threadIds.size }} threads` })}, oldest ${{ wait: formatWait(queues.oldestMs) }}`;
   const warnings = [
     alerts.updateHoldMs === null
       ? null
-      : `An update is waiting to go in: tasks start again in ${formatWait(alerts.updateHoldMs)} at the latest`,
+      : gt`An update is waiting to go in: tasks start again in ${{ wait: formatWait(alerts.updateHoldMs) }} at the latest`,
     questions === null
       ? null
-      : `${questions.threadIds.size} ${questions.threadIds.size === 1 ? "thread waits" : "threads wait"} for your answer, the longest for ${formatWait(questions.longestMs)}`,
+      : gt`${plural({ count: questions.threadIds.size }, { one: part`${{ count: questions.threadIds.size }} thread waits`, other: part`${{ count: questions.threadIds.size }} threads wait` })} for your answer, the longest for ${{ wait: formatWait(questions.longestMs) }}`,
     quietRuns === null
       ? null
-      : `${quietRuns.threadIds.size} running ${quietRuns.threadIds.size === 1 ? "turn" : "turns"} without a sign of life for ${formatWait(quietRuns.longestMs)}`,
-    waitingQueues === null || !waitingQueues.stale
-      ? null
-      : queuesLine(waitingQueues.messages, waitingQueues.threadIds.size, waitingQueues.oldestMs),
+      : gt`${plural({ count: quietRuns.threadIds.size }, { one: part`${{ count: quietRuns.threadIds.size }} running turn`, other: part`${{ count: quietRuns.threadIds.size }} running turns` })} without a sign of life for ${{ wait: formatWait(quietRuns.longestMs) }}`,
+    waitingQueues === null || !waitingQueues.stale ? null : queuesLine(waitingQueues),
   ].filter((line) => line !== null);
   const notes = [
-    waitingQueues === null || waitingQueues.stale
-      ? null
-      : queuesLine(waitingQueues.messages, waitingQueues.threadIds.size, waitingQueues.oldestMs),
+    waitingQueues === null || waitingQueues.stale ? null : queuesLine(waitingQueues),
     heavyContexts === null
       ? null
-      : `${heavyContexts.threadIds.size} ${heavyContexts.threadIds.size === 1 ? "thread carries" : "threads carry"} over ${formatTokens(HEAVY_CONTEXT_TOKENS)} context, the largest ${formatTokens(heavyContexts.largestTokens)}: compact or start a new thread`,
+      : gt`${plural({ count: heavyContexts.threadIds.size }, { one: part`${{ count: heavyContexts.threadIds.size }} thread carries`, other: part`${{ count: heavyContexts.threadIds.size }} threads carry` })} over ${{ limit: formatTokens(HEAVY_CONTEXT_TOKENS) }} context, the largest ${{ largest: formatTokens(heavyContexts.largestTokens) }}: compact or start a new thread`,
   ].filter((line) => line !== null);
   const queuesPaused = settings?.threadQueuesPaused === true;
   if (warnings.length === 0 && notes.length === 0 && !queuesPaused && automations === null) {
@@ -95,7 +95,7 @@ export function HomeCockpit({
       )}
       {queuesPaused ? (
         <View className="flex-row items-center justify-between gap-2">
-          <Text className="text-sm text-foreground-muted">Queues are paused</Text>
+          <Text className="text-sm text-foreground-muted">{gt`Queues are paused`}</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() =>
@@ -106,14 +106,10 @@ export function HomeCockpit({
             }
             className="rounded-lg bg-subtle px-3 py-1.5 active:opacity-70"
           >
-            <Text className="text-sm text-foreground">Resume queues</Text>
+            <Text className="text-sm text-foreground">{gt`Resume queues`}</Text>
           </Pressable>
         </View>
       ) : null}
     </View>
   );
-}
-
-function queuesLine(messages: number, threads: number, oldestMs: number): string {
-  return `${messages} ${messages === 1 ? "message waits" : "messages wait"} in ${threads} ${threads === 1 ? "thread" : "threads"}, oldest ${formatWait(oldestMs)}`;
 }

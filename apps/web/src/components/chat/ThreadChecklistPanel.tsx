@@ -52,10 +52,10 @@ const DONE_SHOWN = 5;
 
 export const CHECKLIST_STATUS_ORDER = ["attention", "open", "backlog", "done"] as const;
 export const CHECKLIST_STATUS_LABEL: Record<ThreadChecklistItem["status"], string> = {
-  attention: "Needs you",
-  open: "Open",
-  backlog: "Backlog",
-  done: "Done",
+  attention: msg("Needs you"),
+  open: msg("Open"),
+  backlog: msg("Backlog"),
+  done: msg("Done"),
 };
 
 /** An item as plain text: its line and, if it has one, the note below. */
@@ -226,6 +226,7 @@ export function ThreadChecklistPanel(props: {
 }) {
   const { environmentId, threadId } = props;
   const gt = useGT();
+  const messages = useMessages();
   const input = { threadId };
   const stored = useEnvironmentQuery(serverEnvironment.threadChecklist({ environmentId, input }));
   const shell = useThreadShell(scopeThreadRef(environmentId, threadId));
@@ -471,7 +472,7 @@ export function ThreadChecklistPanel(props: {
           return (
             <div key={group.status} className="flex flex-col gap-1">
               <div className="text-2xs font-medium text-muted-foreground select-none">
-                {CHECKLIST_STATUS_LABEL[group.status]} · {group.items.length}
+                {messages(CHECKLIST_STATUS_LABEL[group.status])} · {group.items.length}
               </div>
               <ul className="flex flex-col gap-1">
                 {shown.map((item) => (

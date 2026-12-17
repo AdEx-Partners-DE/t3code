@@ -11348,6 +11348,73 @@
       ]
     }
   ],
+  "88fb49e7eae3711a": [
+    [
+      "messages",
+      "plural",
+      {
+        "one": [["messages"], " message waits"],
+        "other": [["messages"], " messages wait"]
+      }
+    ],
+    " in ",
+    [
+      "threads",
+      "plural",
+      {
+        "one": [["threads"], " thread"],
+        "other": [["threads"], " threads"]
+      }
+    ],
+    ", oldest ",
+    ["wait"]
+  ],
+  "1697d72f82107511": [
+    "An update is waiting to go in: tasks start again in ",
+    ["wait"],
+    " at the latest"
+  ],
+  "0517a67efba0be1a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread waits"],
+        "other": [["count"], " threads wait"]
+      }
+    ],
+    " for your answer, the longest for ",
+    ["wait"]
+  ],
+  "738f64dcd7678ba7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " running turn"],
+        "other": [["count"], " running turns"]
+      }
+    ],
+    " without a sign of life for ",
+    ["wait"]
+  ],
+  "29e5062184570181": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread carries"],
+        "other": [["count"], " threads carry"]
+      }
+    ],
+    " over ",
+    ["limit"],
+    " context, the largest ",
+    ["largest"],
+    ": compact or start a new thread"
+  ],
+  "c34953216ed2b7cc": "Queues are paused",
+  "3aea6b5a02d285e3": "Resume queues",
   "da26d922c7e1895b": ["Tvångsstoppa ", ["name"]],
   "c4664e872a13bbbb": "Filtrera trådar efter miljö",
   "52df2c66071357de": "Filtrera trådar efter projekt",

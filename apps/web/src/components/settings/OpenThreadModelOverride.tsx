@@ -10,7 +10,8 @@ import {
   type ProviderInstanceId,
 } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { useEffect, useMemo, useState } from "react";
+import { msg, part, plural, select, useGT, useMessages } from "gt-react";
+import { useEffect, useState } from "react";
 
 import { randomUUID } from "~/lib/utils";
 import { useComposerDraftStore } from "../../composerDraftStore";
@@ -29,22 +30,10 @@ const KEEP = "";
 const MAX_LISTED_MODELS = 60;
 
 const SCOPES: ReadonlyArray<{ readonly id: ModelOverrideScope; readonly label: string }> = [
-  { id: "all", label: "All open threads" },
-  { id: "tasks", label: "Only scheduled task threads" },
-  { id: "adhoc", label: "Only threads without a task" },
+  { id: "all", label: msg("All open threads") },
+  { id: "tasks", label: msg("Only scheduled task threads") },
+  { id: "adhoc", label: msg("Only threads without a task") },
 ];
-/** How the confirmation and the toasts name the threads a scope covers. */
-const SCOPE_NOUN: Record<ModelOverrideScope, string> = {
-  all: "open thread",
-  tasks: "scheduled task thread",
-  adhoc: "open thread without a task",
-};
-const SCOPE_NOUN_PLURAL: Record<ModelOverrideScope, string> = {
-  all: "open threads",
-  tasks: "scheduled task threads",
-  adhoc: "open threads without a task",
-};
-
 interface ModelChoice {
   readonly key: string;
   readonly instanceId: ProviderInstanceId;
@@ -83,6 +72,8 @@ function OpenThreadModelOverrideControls({
   const allowed = useAtomValue(
     serverEnvironment.overrideOpenThreadModels.permissionAtom(environmentId),
   );
+  const gt = useGT();
+  const m = useMessages();
   const apply = useAtomCommand(serverEnvironment.overrideOpenThreadModels);
   const restore = useAtomCommand(serverEnvironment.overrideOpenThreadModels);
   const [modelKey, setModelKey] = useState(KEEP);
@@ -97,6 +88,7 @@ function OpenThreadModelOverrideControls({
   const [standing, setStanding] = useState<
     Extract<Awaited<ReturnType<typeof apply>>, { _tag: "Success" }>["value"]["standing"]
   >({ tasks: null, adhoc: null });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the server has no push for the override; a call without a model reads it once the permission is known
   useEffect(() => {
     if (!allowed) return;
     let current = true;
@@ -110,44 +102,38 @@ function OpenThreadModelOverrideControls({
     };
   }, [allowed, apply, environmentId]);
 
-  const choices = useMemo<ReadonlyArray<ModelChoice>>(
-    () =>
-      deriveProviderInstanceEntries(providers)
-        .filter((entry) => entry.enabled && entry.isAvailable && entry.status === "ready")
-        .flatMap((entry) =>
-          entry.models
-            .filter((model) => model.isLegacy !== true)
-            .map((model) => ({
-              key: `${entry.instanceId}\n${model.slug}`,
-              instanceId: entry.instanceId,
-              model: model.slug,
-              label: `${entry.displayName} · ${model.name}`,
-              efforts: (model.capabilities?.optionDescriptors ?? []).flatMap((descriptor) =>
-                descriptor.type === "select" && /effort/i.test(descriptor.id)
-                  ? descriptor.options.map((option) => ({ id: option.id, label: option.label }))
-                  : [],
-              ),
-            })),
-        ),
-    [providers],
-  );
+  const choices: ReadonlyArray<ModelChoice> = deriveProviderInstanceEntries(providers)
+    .filter((entry) => entry.enabled && entry.isAvailable && entry.status === "ready")
+    .flatMap((entry) =>
+      entry.models
+        .filter((model) => model.isLegacy !== true)
+        .map((model) => ({
+          key: `${entry.instanceId}\n${model.slug}`,
+          instanceId: entry.instanceId,
+          model: model.slug,
+          label: `${entry.displayName} · ${model.name}`,
+          efforts: (model.capabilities?.optionDescriptors ?? []).flatMap((descriptor) =>
+            descriptor.type === "select" && /effort/i.test(descriptor.id)
+              ? descriptor.options.map((option) => ({ id: option.id, label: option.label }))
+              : [],
+          ),
+        })),
+    );
   const chosen = choices.find((choice) => choice.key === modelKey) ?? null;
   // Some providers list hundreds of models; the list shows what the filter
   // leaves, and never more than fits a menu.
-  const listed = useMemo(() => {
-    const needle = filter.trim().toLowerCase();
-    return choices
-      .filter((choice) => needle === "" || choice.label.toLowerCase().includes(needle))
-      .slice(0, MAX_LISTED_MODELS);
-  }, [choices, filter]);
+  const needle = filter.trim().toLowerCase();
+  const listed = choices
+    .filter((choice) => needle === "" || choice.label.toLowerCase().includes(needle))
+    .slice(0, MAX_LISTED_MODELS);
   // With a model chosen, its own levels; otherwise every level some model offers.
-  const efforts = useMemo(() => {
-    const seen = new Map<string, string>();
-    for (const choice of chosen === null ? choices : [chosen]) {
-      for (const level of choice.efforts) if (!seen.has(level.id)) seen.set(level.id, level.label);
+  const effortLabels = new Map<string, string>();
+  for (const choice of chosen === null ? choices : [chosen]) {
+    for (const level of choice.efforts) {
+      if (!effortLabels.has(level.id)) effortLabels.set(level.id, level.label);
     }
-    return [...seen.entries()].map(([id, label]) => ({ id, label }));
-  }, [choices, chosen]);
+  }
+  const efforts = [...effortLabels].map(([id, label]) => ({ id, label }));
   const effortValue = efforts.some((level) => level.id === effort) ? effort : KEEP;
 
   const report = (
@@ -177,14 +163,16 @@ function OpenThreadModelOverrideControls({
     }
   };
   const run = async (action: "apply" | "restore") => {
-    const what = [chosen?.label, effortValue === KEEP ? null : `thinking ${effortValue}`]
+    const what = [
+      chosen?.label,
+      effortValue === KEEP ? null : gt`thinking ${{ effort: effortValue }}`,
+    ]
       .filter((part) => part !== null && part !== undefined)
       .join(", ");
-    const noun = SCOPE_NOUN[scope];
     const confirmed = await ensureLocalApi().dialogs.confirm(
       action === "apply"
-        ? `Set ${what} on every ${noun} on ${environmentLabel}? Each thread uses it from its next message; a run under way is not touched. A thread that moves to another model or account loses its prompt cache: its next message pays its whole context again at the cache-write price.`
-        : `Put back the models every ${noun} on ${environmentLabel} had before? Threads you have changed since keep your choice.`,
+        ? gt`Set ${{ what }} on every ${select({ scope }, { all: "open thread", tasks: "scheduled task thread", adhoc: "open thread without a task" })} on ${{ label: environmentLabel }}? Each thread uses it from its next message; a run under way is not touched. A thread that moves to another model or account loses its prompt cache: its next message pays its whole context again at the cache-write price.`
+        : gt`Put back the models every ${select({ scope }, { all: "open thread", tasks: "scheduled task thread", adhoc: "open thread without a task" })} on ${{ label: environmentLabel }} had before? Threads you have changed since keep your choice.`,
     );
     if (!confirmed) return;
     setPending(true);
@@ -206,18 +194,18 @@ function OpenThreadModelOverrideControls({
         }),
         (threads) =>
           threads === 0
-            ? `Every ${noun} already had this`
-            : `Set on ${threads} ${threads === 1 ? noun : SCOPE_NOUN_PLURAL[scope]}`,
-        "Could not set the model on the open threads",
+            ? gt`Every ${select({ scope }, { all: "open thread", tasks: "scheduled task thread", adhoc: "open thread without a task" })} already had this`
+            : gt`${plural({ threads }, { one: part`Set on ${{ threads }} ${select({ scope }, { all: "open thread", tasks: "scheduled task thread", adhoc: "open thread without a task" })}`, other: part`Set on ${{ threads }} ${select({ scope }, { all: "open threads", tasks: "scheduled task threads", adhoc: "open threads without a task" })}` })}`,
+        gt`Could not set the model on the open threads`,
       );
     } else {
       report(
         await restore({ environmentId, input: { commandId, restore: true, scope } }),
         (threads) =>
           threads === 0
-            ? "Nothing to put back"
-            : `Put back on ${threads} ${threads === 1 ? "thread" : "threads"}`,
-        "Could not restore the models",
+            ? gt`Nothing to put back`
+            : gt`Put back on ${plural({ threads }, { one: part`${{ threads }} thread`, other: part`${{ threads }} threads` })}`,
+        gt`Could not restore the models`,
       );
     }
     setPending(false);
@@ -235,8 +223,8 @@ function OpenThreadModelOverrideControls({
           )?.label ?? `${override.model.instanceId} · ${override.model.model}`);
     return [
       model,
-      override.effort === undefined ? null : `thinking ${override.effort}`,
-      override.keepOwnAccount === true ? "each thread stays on its own account" : null,
+      override.effort === undefined ? null : gt`thinking ${{ effort: override.effort }}`,
+      override.keepOwnAccount === true ? gt`each thread stays on its own account` : null,
     ]
       .filter((part) => part !== null)
       .join(", ");
@@ -246,10 +234,14 @@ function OpenThreadModelOverrideControls({
   // One line when both parts follow the same override, one per part otherwise.
   const standingLines =
     tasksText !== null && tasksText === adhocText
-      ? [`In force for all open threads: ${tasksText}.`]
+      ? [gt`In force for all open threads: ${{ rule: tasksText }}.`]
       : [
-          tasksText === null ? null : `In force for scheduled task threads: ${tasksText}.`,
-          adhocText === null ? null : `In force for threads without a task: ${adhocText}.`,
+          tasksText === null
+            ? null
+            : gt`In force for scheduled task threads: ${{ rule: tasksText }}.`,
+          adhocText === null
+            ? null
+            : gt`In force for threads without a task: ${{ rule: adhocText }}.`,
         ].filter((line) => line !== null);
 
   return (
@@ -259,42 +251,38 @@ function OpenThreadModelOverrideControls({
           {standingLines.map((line) => (
             <p key={line}>{line}</p>
           ))}
-          <p>
-            Until you put it back, a thread that opens later is set to it when a task, an agent or
-            the server writes to it. A thread you have written in since keeps the model you picked
-            in the composer.
-          </p>
+          <p>{gt`Until you put it back, a thread that opens later is set to it when a task, an agent or the server writes to it. A thread you have written in since keeps the model you picked in the composer.`}</p>
         </div>
       )}
       <Select
         value={scope}
         onValueChange={(value) => setScope((value as ModelOverrideScope | null) ?? "all")}
       >
-        <SelectTrigger size="sm" aria-label="Which threads" className="w-56">
-          <SelectValue>{SCOPES.find((entry) => entry.id === scope)?.label}</SelectValue>
+        <SelectTrigger size="sm" aria-label={gt`Which threads`} className="w-56">
+          <SelectValue>{m(SCOPES.find((entry) => entry.id === scope)?.label)}</SelectValue>
         </SelectTrigger>
         <SelectPopup>
           {SCOPES.map((entry) => (
             <SelectItem key={entry.id} value={entry.id}>
-              {entry.label}
+              {m(entry.label)}
             </SelectItem>
           ))}
         </SelectPopup>
       </Select>
       <Input
         nativeInput
-        aria-label="Filter the model list"
-        placeholder={`Filter ${choices.length} models`}
+        aria-label={gt`Filter the model list`}
+        placeholder={gt`${plural({ count: choices.length }, { one: part`Filter ${{ count: choices.length }} models`, other: part`Filter ${{ count: choices.length }} models` })}`}
         className="w-40"
         value={filter}
         onChange={(event) => setFilter(event.target.value)}
       />
       <Select value={modelKey} onValueChange={(value) => setModelKey(value ?? KEEP)}>
-        <SelectTrigger size="sm" aria-label="Model for all open threads" className="w-56">
-          <SelectValue>{chosen?.label ?? "Keep each thread's model"}</SelectValue>
+        <SelectTrigger size="sm" aria-label={gt`Model for all open threads`} className="w-56">
+          <SelectValue>{chosen?.label ?? gt`Keep each thread's model`}</SelectValue>
         </SelectTrigger>
         <SelectPopup>
-          <SelectItem value={KEEP}>Keep each thread's model</SelectItem>
+          <SelectItem value={KEEP}>{gt`Keep each thread's model`}</SelectItem>
           {listed.map((choice) => (
             <SelectItem key={choice.key} value={choice.key}>
               {choice.label}
@@ -303,13 +291,17 @@ function OpenThreadModelOverrideControls({
         </SelectPopup>
       </Select>
       <Select value={effortValue} onValueChange={(value) => setEffort(value ?? KEEP)}>
-        <SelectTrigger size="sm" aria-label="Thinking level for all open threads" className="w-40">
+        <SelectTrigger
+          size="sm"
+          aria-label={gt`Thinking level for all open threads`}
+          className="w-40"
+        >
           <SelectValue>
-            {efforts.find((level) => level.id === effortValue)?.label ?? "Keep thinking level"}
+            {efforts.find((level) => level.id === effortValue)?.label ?? gt`Keep thinking level`}
           </SelectValue>
         </SelectTrigger>
         <SelectPopup>
-          <SelectItem value={KEEP}>Keep thinking level</SelectItem>
+          <SelectItem value={KEEP}>{gt`Keep thinking level`}</SelectItem>
           {efforts.map((level) => (
             <SelectItem key={level.id} value={level.id}>
               {level.label}
@@ -324,16 +316,16 @@ function OpenThreadModelOverrideControls({
           checked={keepOwnAccount}
           disabled={chosen === null}
           onCheckedChange={(checked) => setKeepOwnAccount(checked === true)}
-          aria-label="Keep each thread on its own account"
+          aria-label={gt`Keep each thread on its own account`}
         />
-        Keep each thread on its own account
+        {gt`Keep each thread on its own account`}
       </label>
       <Button
         size="xs"
         disabled={pending || !allowed || (chosen === null && effortValue === KEEP)}
         onClick={() => void run("apply")}
       >
-        {scope === "all" ? "Set on all open threads" : `Set on ${SCOPE_NOUN_PLURAL[scope]}`}
+        {gt`Set on ${select({ scope }, { all: "all open threads", tasks: "scheduled task threads", adhoc: "open threads without a task" })}`}
       </Button>
       <Button
         size="xs"
@@ -341,7 +333,7 @@ function OpenThreadModelOverrideControls({
         disabled={pending || !allowed}
         onClick={() => void run("restore")}
       >
-        Put back
+        {gt`Put back`}
       </Button>
     </div>
   );

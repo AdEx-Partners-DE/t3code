@@ -1,5 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useNavigate } from "@tanstack/react-router";
+import { part, plural, useGT, useMessages } from "gt-react";
 
 import { useNowMinute } from "../hooks/useNowMinute";
 import { useEnvironmentSettings, useUpdateEnvironmentSettings } from "../hooks/useSettings";
@@ -19,6 +20,8 @@ export function SidebarAutomationStatus({
 }: {
   readonly environmentId: EnvironmentId;
 }) {
+  const gt = useGT();
+  const m = useMessages();
   const navigate = useNavigate();
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
   const tasks = useEnvironmentQuery(
@@ -41,7 +44,7 @@ export function SidebarAutomationStatus({
   const held = enabled.filter((task) => isTaskHeldByPause(task.id, tasksPaused, pauseExemptIds));
   const running = enabledCount - held.length;
   // How long the pause has kept work back: the run that has been due longest.
-  useNowMinute();
+  const nowMs = Date.parse(useNowMinute());
   const oldestDue = tasksPaused
     ? (tasks ?? [])
         .filter(
@@ -51,7 +54,7 @@ export function SidebarAutomationStatus({
             isTaskHeldByPause(task.id, tasksPaused, pauseExemptIds),
         )
         .map((task) => task.nextRunAt!)
-        .filter((at) => Date.parse(at) <= Date.now())
+        .filter((at) => Date.parse(at) <= nowMs)
         .toSorted()[0]
     : undefined;
   if (enabledCount === 0 && !tasksPaused && !queuesPaused) return null;
@@ -59,14 +62,17 @@ export function SidebarAutomationStatus({
     ...(enabledCount > 0 || tasksPaused
       ? [
           tasksPaused && held.length > 0
-            ? `${held.length} ${held.length === 1 ? "automation" : "automations"} paused${oldestDue === undefined ? "" : `, a run has been due since ${relativeLabel(oldestDue)}`}${running > 0 ? ` · ${running} on` : ""}`
+            ? (oldestDue === undefined
+                ? gt`${plural({ count: held.length }, { one: part`${{ count: held.length }} automation paused`, other: part`${{ count: held.length }} automations paused` })}`
+                : gt`${plural({ count: held.length }, { one: part`${{ count: held.length }} automation paused`, other: part`${{ count: held.length }} automations paused` })}, a run has been due since ${{ since: relativeLabel(oldestDue, m) }}`) +
+              (running > 0 ? ` · ${gt`${{ running }} on`}` : "")
             : tasksPaused && enabledCount === 0
               ? // Nothing is on, but the pause still holds any task switched on later.
-                "automations paused"
-              : `${enabledCount} ${enabledCount === 1 ? "automation" : "automations"} on`,
+                gt`automations paused`
+              : gt`${plural({ count: enabledCount }, { one: part`${{ count: enabledCount }} automation on`, other: part`${{ count: enabledCount }} automations on` })}`,
         ]
       : []),
-    ...(queuesPaused ? ["queues paused"] : []),
+    ...(queuesPaused ? [gt`queues paused`] : []),
   ];
   return (
     <div className="mx-0.5 flex items-center gap-1.5 px-2 pb-1 text-2xs text-muted-foreground">
@@ -85,7 +91,7 @@ export function SidebarAutomationStatus({
           onClick={() => void updateSettings({ threadQueuesPaused: false })}
           className="shrink-0 cursor-pointer font-medium text-sidebar-foreground underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
         >
-          Resume queues
+          {gt`Resume queues`}
         </button>
       ) : null}
     </div>

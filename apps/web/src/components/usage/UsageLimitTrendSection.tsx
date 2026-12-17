@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ServerProvider } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
-import { useMemo } from "react";
+import { part, plural, useGT } from "gt-react";
 
 import { serverEnvironment } from "../../state/server";
 import { buildUsageLimitTrend } from "./usageLimitTrend";
@@ -42,9 +42,10 @@ export function UsageLimitTrendSection({
   readonly providers: ReadonlyArray<ServerProvider>;
   readonly now: number;
 }) {
+  const gt = useGT();
   // Whole days, so the query key holds still between renders.
   const sinceMs = Math.floor(now / DAY_MS) * DAY_MS - (PERIOD_DAYS - 1) * DAY_MS;
-  const input = useMemo(() => ({ since: new Date(sinceMs).toISOString() }), [sinceMs]);
+  const input = { since: new Date(sinceMs).toISOString() };
   const result = useAtomValue(serverEnvironment.usageLimitHistory({ environmentId, input }));
   const history = Option.getOrNull(AsyncResult.value(result));
   if (history === null) return null;
@@ -64,16 +65,16 @@ export function UsageLimitTrendSection({
   return (
     <section className="flex flex-col gap-3" data-testid="usage-limit-trend">
       <h2 className="text-sm font-medium text-foreground">
-        Last {PERIOD_DAYS} days
+        {gt`Last ${{ days: PERIOD_DAYS }} days`}
         <span className="ml-2 font-normal text-muted-foreground">
-          recorded since this environment started keeping history
+          {gt`recorded since this environment started keeping history`}
         </span>
       </h2>
       <p className="text-xs text-muted-foreground">
-        The line falls as an allowance is used; a dashed red line is a reset.
+        {gt`The line falls as an allowance is used; a dashed red line is a reset.`}{" "}
         {unusedTotal > 0
-          ? ` At the resets in this period ${Math.round(unusedTotal)} percentage points of weekly or monthly allowance went unused across all accounts.`
-          : " No weekly or monthly allowance went unused at a reset in this period."}
+          ? gt`At the resets in this period ${{ points: Math.round(unusedTotal) }} percentage points of weekly or monthly allowance went unused across all accounts.`
+          : gt`No weekly or monthly allowance went unused at a reset in this period.`}
       </p>
       <div className="grid gap-3">
         {accounts.map((account) => (
@@ -91,7 +92,7 @@ export function UsageLimitTrendSection({
                   viewBox="0 0 100 100"
                   preserveAspectRatio="none"
                   role="img"
-                  aria-label={`${line.label}: ${Math.round(line.remainingPercent)}% left`}
+                  aria-label={gt`${{ window: line.label }}: ${{ percent: Math.round(line.remainingPercent) }}% left`}
                   className="h-16 min-w-0 flex-1 rounded-sm bg-muted/40 text-foreground/70"
                 >
                   {dayMarks.map((x) => (
@@ -130,15 +131,16 @@ export function UsageLimitTrendSection({
                   />
                 </svg>
                 <span className="w-16 shrink-0 text-right text-xs tabular-nums text-foreground">
-                  {Math.round(line.remainingPercent)}% left
+                  {gt`${{ percent: Math.round(line.remainingPercent) }}% left`}
                 </span>
                 <span className="basis-full pl-31 text-xs text-muted-foreground tabular-nums">
-                  {line.usedPerDay
-                    .map((value, index) => `${dayLabels[index] ?? ""} ${Math.round(value)}`)
-                    .join(" · ")}{" "}
-                  points used per day
+                  {gt`${{
+                    days: line.usedPerDay
+                      .map((value, index) => `${dayLabels[index] ?? ""} ${Math.round(value)}`)
+                      .join(" · "),
+                  }} points used per day`}
                   {line.resetMarks.length > 0
-                    ? ` · ${Math.round(line.unusedAtResets)} points unused at ${line.resetMarks.length === 1 ? "the reset" : `${line.resetMarks.length} resets`}`
+                    ? ` · ${gt`${plural({ resets: line.resetMarks.length }, { one: part`${{ points: Math.round(line.unusedAtResets) }} points unused at the reset`, other: part`${{ points: Math.round(line.unusedAtResets) }} points unused at ${{ resets: line.resetMarks.length }} resets` })}`}`
                     : ""}
                 </span>
                 {line.forecast ? (
@@ -150,8 +152,8 @@ export function UsageLimitTrendSection({
                     }
                   >
                     {line.forecast.type === "runs-out"
-                      ? `At this pace empty ${resetTimeFormat.format(new Date(line.forecast.at))}, before the reset ${resetTimeFormat.format(new Date(line.forecast.resetsAt))}`
-                      : `At this pace ${line.forecast.unusedPercent}% stays unused at the reset ${resetTimeFormat.format(new Date(line.forecast.resetsAt))}`}
+                      ? gt`At this pace empty ${{ empty: resetTimeFormat.format(new Date(line.forecast.at)) }}, before the reset ${{ reset: resetTimeFormat.format(new Date(line.forecast.resetsAt)) }}`
+                      : gt`At this pace ${{ percent: line.forecast.unusedPercent }}% stays unused at the reset ${{ reset: resetTimeFormat.format(new Date(line.forecast.resetsAt)) }}`}
                   </span>
                 ) : null}
               </div>
@@ -166,18 +168,24 @@ export function UsageLimitTrendSection({
                     <span className="tabular-nums">
                       {resetTimeFormat.format(new Date(reset.at))}
                     </span>
-                    <span>{reset.label} reset</span>
+                    <span>{gt`${{ window: reset.label }} reset`}</span>
                     <span className="text-foreground">
-                      {Math.round(reset.unusedPercentBefore)}% unused
+                      {gt`${{ percent: Math.round(reset.unusedPercentBefore) }}% unused`}
                     </span>
                     <span className="tabular-nums">
-                      {Math.round(reset.usedPercentBefore)}% used at{" "}
-                      {formatLastSeen(Date.parse(reset.lastSeenBeforeAt), Date.parse(reset.at))}
+                      {gt`${{ percent: Math.round(reset.usedPercentBefore) }}% used at ${{
+                        time: formatLastSeen(
+                          Date.parse(reset.lastSeenBeforeAt),
+                          Date.parse(reset.at),
+                        ),
+                      }}`}
                     </span>
                     <span>
                       {reset.ahead
-                        ? `early${reset.expectedAt ? `, was due ${resetTimeFormat.format(new Date(reset.expectedAt))}` : ""}`
-                        : "on schedule"}
+                        ? reset.expectedAt
+                          ? gt`early, was due ${{ due: resetTimeFormat.format(new Date(reset.expectedAt)) }}`
+                          : gt({ context: "a limit reset before its expected time" })`early`
+                        : gt`on schedule`}
                     </span>
                   </li>
                 ))}

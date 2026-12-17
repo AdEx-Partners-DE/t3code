@@ -5,6 +5,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { CommandId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import { part, plural, useGT } from "gt-react";
 import { useState } from "react";
 
 import { randomUUID } from "~/lib/utils";
@@ -28,6 +29,7 @@ const DEFAULT_LIMIT = "5";
  * thread at once.
  */
 export function NudgeIdleThreads() {
+  const gt = useGT();
   const { connectedEnvironments } = useSettingsScope();
   const environment = connectedEnvironments[0] ?? null;
   const allowed = useAtomValue(
@@ -44,7 +46,7 @@ export function NudgeIdleThreads() {
 
   const send = async () => {
     const confirmed = await ensureLocalApi().dialogs.confirm(
-      `Send this message to up to ${limitNumber} open ${limitNumber === 1 ? "thread" : "threads"} on ${environment.label} that stand still? Each starts a turn now. Threads that work, wait on an answer, failed or are snoozed are left alone.`,
+      gt`Send this message to up to ${plural({ limit: limitNumber }, { one: part`${{ limit: limitNumber }} open thread`, other: part`${{ limit: limitNumber }} open threads` })} on ${{ label: environment.label }} that stand still? Each starts a turn now. Threads that work, wait on an answer, failed or are snoozed are left alone.`,
     );
     if (!confirmed) return;
     setPending(true);
@@ -60,13 +62,13 @@ export function NudgeIdleThreads() {
         type: "success",
         title:
           still === 0
-            ? "No open thread stands still"
-            : `Sent to ${sent} of ${still} ${still === 1 ? "thread" : "threads"} standing still`,
+            ? gt`No open thread stands still`
+            : gt`Sent to ${{ sent }} of ${plural({ still }, { one: part`${{ still }} thread`, other: part`${{ still }} threads` })} standing still`,
       });
     } else if (!isAtomCommandInterrupted(result)) {
       toastManager.add({
         type: "error",
-        title: "Could not send to the open threads",
+        title: gt`Could not send to the open threads`,
         description: String(squashAtomCommandFailure(result)),
       });
     }
@@ -76,7 +78,7 @@ export function NudgeIdleThreads() {
     <div className="flex w-full flex-wrap items-center gap-2 pt-3">
       <Input
         nativeInput
-        aria-label="Message for all idle threads"
+        aria-label={gt`Message for all idle threads`}
         className="min-w-64 flex-1"
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -84,7 +86,7 @@ export function NudgeIdleThreads() {
       <Input
         type="number"
         nativeInput
-        aria-label="At most this many threads"
+        aria-label={gt`At most this many threads`}
         min={1}
         max={50}
         step={1}
@@ -93,7 +95,7 @@ export function NudgeIdleThreads() {
         onChange={(event) => setLimit(event.target.value)}
       />
       <Button size="xs" disabled={pending || !allowed || !valid} onClick={() => void send()}>
-        Send to idle threads
+        {gt`Send to idle threads`}
       </Button>
     </div>
   );
