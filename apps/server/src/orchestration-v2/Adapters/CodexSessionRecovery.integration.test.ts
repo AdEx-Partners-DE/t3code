@@ -24,10 +24,14 @@ import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import * as ProviderSessionManager from "../ProviderSessionManager.ts";
 import * as ProviderReplayHarness from "../../../testkit/ProviderReplayHarness.ts";
 import * as CodexAdapter from "./CodexAdapter.ts";
+import * as CodexAdapterSupport from "./CodexAdapterSupport.ts";
 import * as CodexSampleUsage from "../../usage/CodexSampleUsage.ts";
 import * as ServerSettings from "../../serverSettings.ts";
 
-const modelSelection = { instanceId: CodexAdapter.CODEX_DEFAULT_INSTANCE_ID, model: "gpt-5.4" };
+const modelSelection = {
+  instanceId: CodexAdapterSupport.CODEX_DEFAULT_INSTANCE_ID,
+  model: "gpt-5.4",
+};
 const settings = Schema.decodeSync(CodexSettings)({});
 
 describe("Codex shared session recovery", () => {
@@ -56,7 +60,7 @@ describe("Codex shared session recovery", () => {
             )
             .pipe(Effect.tap((handle) => Effect.sync(() => handles.push(handle)))),
         );
-        const layerFactory = CodexAdapter.layerAppServerClientFactory.pipe(
+        const layerFactory = CodexAdapterSupport.layerAppServerClientFactory.pipe(
           Layer.provide(Layer.mock(PortScanner.PortDiscovery)({ trackAgent: () => () => {} })),
           Layer.provide(Layer.succeed(ChildProcessSpawner.ChildProcessSpawner, testSpawner)),
           Layer.provide(
@@ -72,7 +76,7 @@ describe("Codex shared session recovery", () => {
               instanceId: modelSelection.instanceId,
               settings,
               environment: {},
-              clientFactory: yield* CodexAdapter.CodexAppServerClientFactory,
+              clientFactory: yield* CodexAdapterSupport.CodexAppServerClientFactory,
               digest: yield* Digest.Digest,
               fileSystem: yield* FileSystem.FileSystem,
               idAllocator: yield* IdAllocator.IdAllocatorV2,

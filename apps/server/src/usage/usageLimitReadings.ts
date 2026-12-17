@@ -4,7 +4,7 @@
  */
 import type { ServerProvider, UsageLimitHistoryPoint, UsageLimitReset } from "@t3tools/contracts";
 
-import { isClaudeModelScopedWindowId } from "../provider/claudeUsageLimits.ts";
+import { isClaudeModelScopedWindowId } from "@t3tools/shared/usageLimits";
 
 /**
  * Only account-wide allowances are kept. A model's own weekly window (Claude's

@@ -29,6 +29,7 @@ import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ModelEsque, getDisplayModelName, getTriggerDisplayModelName } from "./providerIconUtils";
 import { tightestUsageWindow } from "@t3tools/client-runtime/state/limit-switch-targets";
 import {
+  resolveProviderInstanceInitials,
   shortAccountName,
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
@@ -203,6 +204,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     activeEntry !== null && props.triggerLabel === undefined
       ? tightestUsageWindow(activeEntry.snapshot)
       : null;
+  const instanceBadgeText =
+    activeEntry !== null && showInstanceBadge
+      ? resolveProviderInstanceInitials(activeEntry, props.instanceEntries)
+      : undefined;
 
   const setIsMenuOpen = (open: boolean) => {
     props.onOpenChange?.(open);
@@ -482,10 +487,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                 acpRegistryAgentId={activeEntry.acpRegistryAgentId}
                 acpRegistryIconUrl={activeEntry.acpRegistryIconUrl}
                 showBadge={showInstanceBadge}
-                // The account tab reaches past the icon; the margin keeps it off the label.
-                className={cn("size-4", showInstanceBadge && "mr-1")}
+                badgeText={instanceBadgeText}
+                className="h-4"
                 size="compact"
-                iconClassName={cn("size-4", props.activeProviderIconClassName)}
+                // The control's -mx-0.5 on SVGs would let the tab cover more of the logo.
+                iconClassName={cn("size-4 mx-0!", props.activeProviderIconClassName)}
                 indicatorBackground={props.instanceIndicatorBackground ?? "var(--contrast-input)"}
               />
             </span>

@@ -26,6 +26,7 @@ import {
   applyUsageLimitsUpdate,
   makeUsageLimits,
   resolveUsageLimitsAfterProbe,
+  usageProbeTime,
 } from "./usageLimits.ts";
 import type { ManagedServerProvider } from "./snapshot.ts";
 
@@ -379,9 +380,13 @@ export const makeManagedServerProvider = Effect.fn("makeManagedServerProvider")(
                           credits: undefined,
                         },
                   probed: probedSnapshot.usageLimits,
+                  retainedWorkspace: probedSnapshot.auth.workspaceId ? undefined : state.snapshot,
                 });
           const workspaceId =
-            usageLimits === probedSnapshot.usageLimits
+            switchedAccount ||
+            !usageLimits ||
+            probedSnapshot.auth.status !== "authenticated" ||
+            probedSnapshot.auth.type !== previous.type
               ? undefined
               : state.snapshot.auth.workspaceId;
           const usageAuthLabel =
@@ -564,6 +569,7 @@ export const makeManagedServerProvider = Effect.fn("makeManagedServerProvider")(
         : resolveUsageLimitsAfterProbe({
             published: state.snapshot.usageLimits,
             probed,
+            retainedWorkspace: probedAuth?.workspaceId ? undefined : state.snapshot,
           });
       const baseAuth = state.snapshot.auth;
       let nextAuth = baseAuth;
@@ -599,7 +605,11 @@ export const makeManagedServerProvider = Effect.fn("makeManagedServerProvider")(
       const usageAuthLabel = probedSwitched
         ? undefined
         : (probedAuth?.label ?? state.usageAuthLabel);
-      if (Equal.equals(state.snapshot, snapshot) && usageAuthLabel === state.usageAuthLabel) {
+      if (
+        Equal.equals(state.snapshot, snapshot) &&
+        usageAuthLabel === state.usageAuthLabel &&
+        usageProbeTime(state.snapshot) === usageProbeTime(snapshot)
+      ) {
         return [null, state] as const;
       }
       // Enrichment still running for the previous account must not republish its auth.

@@ -10,6 +10,7 @@ import * as Option from "effect/Option";
 import type * as CodexErrors from "effect-codex-app-server/errors";
 
 import { clampPercent, makeUsageLimits } from "@t3tools/provider-core/server/usageLimits";
+import { planUsageWindows } from "@t3tools/shared/usageLimits";
 
 interface CodexRateLimitWindow {
   readonly usedPercent: number;
@@ -255,7 +256,7 @@ export function activeCodexUsageLimit(
 ) {
   return snapshot
     ? activeUsageLimit(
-        codexRateLimitsToWindows(snapshot),
+        planUsageWindows("codex", codexRateLimitsToWindows(snapshot)),
         now === undefined ? undefined : DateTime.toEpochMillis(now),
       )
     : undefined;
@@ -266,14 +267,16 @@ export function activeCodexPublishedUsageLimit(
   limits: ServerProviderUsageLimits | undefined,
   now: DateTime.Utc,
 ) {
-  return limits ? activeUsageLimit(limits.windows, DateTime.toEpochMillis(now)) : undefined;
+  return limits
+    ? activeUsageLimit(planUsageWindows("codex", limits.windows), DateTime.toEpochMillis(now))
+    : undefined;
 }
 
 function usageLimitStopResetAt(
   allWindows: ReadonlyArray<ServerProviderUsageWindow>,
   atMs: number,
 ): string | null {
-  return activeUsageLimit(allWindows, atMs)?.resetAt ?? null;
+  return activeUsageLimit(planUsageWindows("codex", allWindows), atMs)?.resetAt ?? null;
 }
 
 /** The stop's reset from the session's own rate-limit notifications. */
