@@ -178,7 +178,7 @@ describe("Spec: Steering & Completion Races", () => {
     );
   });
 
-  it.effect("starts a selected held message once and preserves the remaining queue order", () => {
+  it.effect("starts a selected held message once and keeps the rest of the queue held", () => {
     const t1 = Thread.ref("start-selected-held");
     return story(
       Story.runningTurn(t1, "first"),
@@ -188,13 +188,11 @@ describe("Spec: Steering & Completion Races", () => {
       Story.turnInterrupts(t1),
       Story.runs(t1, ["interrupted", "queued:held", "queued:held"]),
 
-      // Explicitly start the second held message ("third"); starting it releases the hold so "second" runs next.
+      // Fork: starting one held message ("third") keeps the hold on the others until the queue is resumed.
       Story.when(Thread.startQueued(t1, 1)),
       Story.turnStarts(t1, "third"),
       Story.emit(Provider.turnCompleted(t1)),
-
-      Story.turnStarts(t1, "second"),
-      Story.runs(t1, ["interrupted", "completed", "running"]),
+      Story.runs(t1, ["interrupted", "queued:held", "completed"]),
     );
   });
 
