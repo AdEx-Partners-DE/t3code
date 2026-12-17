@@ -1,11 +1,7 @@
 /**
- * Decides whether a thread-bound task that runs "when the thread is idle"
- * should fire now.
- *
- * Idle is judged against the server's own view of the thread at decision time.
- * A client's snapshot saying "idle" can be stale by the time it acts, and a
- * prompt sent into a thread that just started work would queue behind it.
- *
+ * Decides whether a task that runs "when the thread is idle" fires now. Idle is judged on the
+ * server's own view: a client's snapshot can be stale, and a prompt into a thread that just
+ * started work would queue behind it.
  * @module idleTrigger
  */
 import type { OrchestrationV2ThreadShell, ScheduledTaskIdleSchedule } from "@t3tools/contracts";

@@ -46,12 +46,9 @@ function effortOptionId(
 }
 
 /**
- * Where a thread goes for the overriding model. An override names a model on
- * one account and by default means exactly that, so choosing another
- * subscription moves the threads to it. With `keepOwnAccount` it means only
- * the model: a thread on another account of the same provider that offers the
- * model stays there, which spares a handover between accounts and the other
- * account's allowance.
+ * Where a thread goes for the overriding model. An override names a model on one account, so it
+ * moves threads to that account. With `keepOwnAccount`, a thread on another account of the same
+ * provider that offers the model stays there, which spares a handover.
  */
 function overrideTarget(
   providers: ReadonlyArray<OverrideProvider>,

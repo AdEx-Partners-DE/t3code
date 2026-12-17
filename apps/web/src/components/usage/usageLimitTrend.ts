@@ -150,11 +150,9 @@ type TrendProvider = Pick<ServerProvider, "instanceId" | "driver" | "displayName
   Partial<Pick<ServerProvider, "auth" | "usageLimits">>;
 
 /**
- * Subscriptions with at least one recorded reading, in the order the providers
- * are listed. A subscription is named by provider and email, since one
- * instance can switch accounts and two instances can share one. A
- * subscription no provider signs in to anymore keeps its history, after the
- * known ones; older readings without an account keep their instance's name.
+ * Subscriptions with at least one reading, in provider order. Named by provider and email, since
+ * one instance can switch accounts and two can share one. Subscriptions nobody signs in to
+ * anymore come last; readings without an account keep their instance's name.
  */
 export function buildUsageLimitTrend(input: {
   readonly history: UsageLimitHistory;
@@ -270,11 +268,9 @@ export function buildUsageLimitTrend(input: {
 }
 
 /**
- * What an account's long window (weekly or monthly, not the session window)
- * had left at a moment in the past, in words: "Weekly 32% left". Readings are
- * recorded only where they change, so the last one before the moment holds.
- * Null without a reading, or when that window had reset before the moment and
- * no reading followed.
+ * What an account's weekly or monthly window had left at a past moment, as "Weekly 32% left".
+ * Readings are recorded only on change, so the last one before the moment holds. Null without one,
+ * or when the window had reset since and no reading followed.
  */
 export function limitLeftAt(
   points: UsageLimitHistory["points"],

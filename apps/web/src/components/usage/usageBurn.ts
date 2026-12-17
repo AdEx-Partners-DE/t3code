@@ -20,11 +20,9 @@ export interface UsageBurn {
 }
 
 /**
- * A window's use (see `usageRises`) counts in the hour of the reading that
- * showed it. A reset counts as nothing. Weekly windows are used where an
- * account reports one, because a session window refills several times a day
- * and would count the same work again; accounts without one fall back to all
- * their windows.
+ * A window's use (see `usageRises`) counts in the hour of the reading that showed it; a reset
+ * counts as nothing. Accounts with a weekly window count only that one, because a session window
+ * refills several times a day and would count the same work again.
  */
 export function buildUsageBurn(input: {
   readonly points: ReadonlyArray<UsageLimitHistoryPoint>;

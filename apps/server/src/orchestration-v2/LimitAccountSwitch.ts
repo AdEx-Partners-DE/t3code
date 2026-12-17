@@ -1,11 +1,7 @@
 /**
- * Moves a new turn to another account of the same provider when the thread's
- * account has used up a quota window, so the turn does not fail on the limit
- * or run on paid credits while another subscription sits unused.
- *
- * Only fresh turns are rerouted. Work that belongs to a run already under way
- * (a steer, a restart, a delegated completion) stays on that run's account.
- *
+ * Moves a fresh turn to another account of the same provider when the thread's account has used
+ * up a quota window. Work of a run already under way (a steer, a restart, a delegated
+ * completion) stays on that run's account.
  * @module LimitAccountSwitch
  */
 import type {

@@ -1,11 +1,7 @@
 /**
- * Cuts a thread down to the text a checklist is written from.
- *
- * A checklist has to see the whole thread, because the points that matter most
- * are the ones buried many turns back. So nothing is dropped by age alone:
- * what the user wrote stays, each turn keeps the agent's closing reply, and a
- * prompt an automation repeats is written out once.
- *
+ * Cuts a thread down to the text a checklist is written from. Nothing is dropped by age, since
+ * the points that matter are often many turns back: user text and each turn's closing reply stay,
+ * and a prompt an automation repeats is written out once.
  * @module threadChecklistTranscript
  */
 import type { OrchestrationV2ConversationMessage } from "@t3tools/contracts";

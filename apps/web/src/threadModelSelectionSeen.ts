@@ -1,17 +1,7 @@
 /**
- * Remembers, per thread, the model selection the server last reported to this
- * browser tab, so the composer can tell when the thread was moved to another
- * model from outside: by the override for all open threads, by another client,
- * or by the server itself.
- *
- * The composer otherwise keeps its own saved pick for a thread, and that pick
- * would hide the change.
- *
- * Each tab holds its composer drafts in memory, so each tab compares against
- * what it saw itself. Storage only seeds a tab when it starts: reading it later
- * would let another tab's sighting of a change hide that change from this tab,
- * whose stale pick then goes out with the next message.
- *
+ * Remembers, per thread, the model selection the server last reported to this tab, so the composer's
+ * own saved pick does not hide a change made elsewhere. Storage only seeds a tab at start: read
+ * later, another tab's sighting would hide the change here and the stale pick would go out.
  * @module threadModelSelectionSeen
  */
 import type { ModelSelection } from "@t3tools/contracts";

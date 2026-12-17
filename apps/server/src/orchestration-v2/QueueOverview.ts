@@ -1,11 +1,6 @@
 /**
- * Which open threads have messages waiting in their queue, how many, and for
- * how long.
- *
- * A queue that stands still is silent: the thread looks idle and nothing says
- * that work is waiting behind a pause or a hold. This is the one read that
- * makes it visible across all threads at once.
- *
+ * Which open threads have queued messages, how many, and for how long. A queue behind a pause or
+ * a hold is otherwise silent: the thread just looks idle.
  * @module QueueOverview
  */
 import type { ThreadId } from "@t3tools/contracts";

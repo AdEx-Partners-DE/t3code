@@ -1,11 +1,7 @@
 /**
- * Decides which new turns "Pause all queues" holds back.
- *
- * The pause first only stopped a queue from moving up. A message sent to a
- * thread that stands still is not in a queue, so it started at once, and
- * agents writing to each other kept threads running through the pause. With
- * this, the pause means: nothing starts unless the user starts it.
- *
+ * Decides which new turns "Pause all queues" holds back. A message to a thread that stands still
+ * is not in a queue, so stopping queues alone would let agents keep threads running through the
+ * pause: nothing starts unless the user starts it.
  * @module QueuePauseHold
  */
 import type { OrchestrationV2Command } from "@t3tools/contracts";

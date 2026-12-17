@@ -57,11 +57,9 @@ export interface LimitSwitchCandidate<P extends SwitchProvider> {
 }
 
 /**
- * Other ready, signed-in instances of the current instance's driver that offer
- * the same model and are not known to be out of quota. Instances sharing the
- * current one's continuation group come first, since they resume the native
- * thread; after that, the most headroom wins, then the instance id so the
- * order is stable.
+ * Other ready, signed-in instances of the same driver that offer the model and are not known to be
+ * out of quota. Instances in the same continuation group come first, since they resume the native
+ * thread; then most headroom, then instance id so the order is stable.
  */
 export function rankLimitSwitchCandidates<P extends SwitchProvider>(input: {
   readonly providers: ReadonlyArray<P>;

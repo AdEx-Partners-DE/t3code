@@ -27,11 +27,9 @@ const NEW_WINDOW_MS = 10 * 60_000;
 const NEW_WINDOW_DROP = 10;
 
 /**
- * The use one window's readings show, oldest first in, one entry per reading
- * that went past the highest reading so far. Two probes of one account can
- * round a point apart and alternate (90, 91, 90, 91); measured from the high
- * point that is one point of use, not one per alternation. A new window
- * starts the count over and is not use.
+ * The use one window's readings show, oldest first, one entry per reading above the highest so far.
+ * Two probes can round a point apart and alternate (90, 91, 90, 91): that is one point of use, not
+ * one per alternation. A new window starts the count over.
  */
 export function usageRises(
   points: ReadonlyArray<UsageLimitHistoryPoint>,

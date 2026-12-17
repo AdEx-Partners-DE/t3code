@@ -1,11 +1,7 @@
 /**
- * Sends one message to every open thread that stands still, so work goes on
- * in all of them without the user visiting each.
- *
- * A thread that is working, waits on an answer, failed or is snoozed is left
- * alone: a nudge would queue behind the work, bury the question, or run into
- * the same failure.
- *
+ * Sends one message to every open thread that stands still. A thread that works, waits on an
+ * answer, failed or is snoozed is left alone: a nudge would queue behind the work, bury the
+ * question, or run into the same failure.
  * @module OpenThreadNudge
  */
 import {
