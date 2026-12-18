@@ -8756,229 +8756,6 @@
   "6392f9e0f61ae70c": "Nie ma jeszcze projektów",
   "19df05d390e2c3ae": "Pokaż wszystkie projekty",
   "84fa7d3765db7e84": "Nie ma jeszcze wątków",
-  "a44a812235ffb76d": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " automation paused"],
-        "other": [["count"], " automations paused"]
-      }
-    ]
-  ],
-  "06fd6f408d6fb544": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " automation paused"],
-        "other": [["count"], " automations paused"]
-      }
-    ],
-    ", a run has been due since ",
-    ["since"]
-  ],
-  "6272284ba0f33dd4": [["running"], " on"],
-  "a6c96ee05916d981": "automations paused",
-  "e61a9c83efe1bc62": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " automation on"],
-        "other": [["count"], " automations on"]
-      }
-    ]
-  ],
-  "42e21b583adc986d": "queues paused",
-  "b505c5551ec900dc": "Cockpit",
-  "638d5518f528b2e5": [["open"], " open · ", ["active"], " active · ", ["needYou"], " need you"],
-  "a47a866b824acad0": [
-    "list shows ",
-    [
-      "filter",
-      "select",
-      {
-        "idle": "idle",
-        "needYou": "need you",
-        "other": "",
-        "working": "active"
-      }
-    ],
-    " only"
-  ],
-  "93dd707d02729f39": "Open",
-  "1e8d06a8f4344e7a": "Active",
-  "6664be760b9a603d": "Need you",
-  "d069bd585f8abb1b": "Idle",
-  "642e4e3096c7730c": [
-    "List shows ",
-    [
-      "filter",
-      "select",
-      {
-        "idle": "idle",
-        "needYou": "need you",
-        "other": "",
-        "working": "active"
-      }
-    ],
-    " only"
-  ],
-  "c63bb34fa64dad26": "show all",
-  "4b8fd7bcb686f17e": "No open threads.",
-  "3d7e6cce66afa5bb": [["share"], "% of open threads wait on you"],
-  "43e4cb862a007dee": [["count"], " on background work"],
-  "1697d72f82107511": [
-    "An update is waiting to go in: tasks start again in ",
-    ["wait"],
-    " at the latest"
-  ],
-  "0517a67efba0be1a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thread waits"],
-        "other": [["count"], " threads wait"]
-      }
-    ],
-    " for your answer, the longest for ",
-    ["wait"]
-  ],
-  "738f64dcd7678ba7": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " running turn"],
-        "other": [["count"], " running turns"]
-      }
-    ],
-    " without a sign of life for ",
-    ["wait"]
-  ],
-  "29e5062184570181": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " thread carries"],
-        "other": [["count"], " threads carry"]
-      }
-    ],
-    " over ",
-    ["limit"],
-    " context, the largest ",
-    ["largest"],
-    ": compact or start a new thread"
-  ],
-  "636b4d76bc294172": "List shows selected threads only · show all",
-  "88fb49e7eae3711a": [
-    [
-      "messages",
-      "plural",
-      {
-        "one": [["messages"], " message waits"],
-        "other": [["messages"], " messages wait"]
-      }
-    ],
-    " in ",
-    [
-      "threads",
-      "plural",
-      {
-        "one": [["threads"], " thread"],
-        "other": [["threads"], " threads"]
-      }
-    ],
-    ", oldest ",
-    ["wait"]
-  ],
-  "82ad830d51f1734d": "Checklists of all threads",
-  "6127b6809792490f": [
-    [
-      "attention",
-      "plural",
-      {
-        "one": [["attention"], " point needs"],
-        "other": [["attention"], " points need"]
-      }
-    ],
-    " you"
-  ],
-  "c52c7e39694464a6": [["count"], " open"],
-  "e4d1e1e57e0db3c7": [["count"], " backlog"],
-  "4733f842c959dfb7": [["count"], " done"],
-  "59e1f5556bf57350": ["Allowance used per hour over the last ", ["hours"], " hours"],
-  "2abf15de066df16f": [
-    [
-      "off",
-      "plural",
-      {
-        "one": [["off"], " open thread differs"],
-        "other": [["off"], " open threads differ"]
-      }
-    ],
-    " from it."
-  ],
-  "d253b9898166cedc": "Change",
-  "2203e331d0dd53f2": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "pts/h"
-  ],
-  "b2ee8f7e238b109a": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": {
-        "i": 2,
-        "v": "v"
-      }
-    },
-    " ",
-    "runs out ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    ", before its reset ",
-    {
-      "i": 4,
-      "v": "v"
-    },
-    ".",
-    " ",
-    {
-      "t": "span",
-      "i": 5,
-      "c": {
-        "i": 6,
-        "v": "v"
-      }
-    },
-    " ",
-    "would leave ",
-    {
-      "i": 7,
-      "v": "v"
-    },
-    "% unused.",
-    " ",
-    {
-      "t": "span",
-      "i": 8,
-      "c": "Move work"
-    }
-  ],
   "5a1318ba39deca58": [
     {
       "i": 1,
@@ -11711,8 +11488,6 @@
   "e9d48e7c2bae2f68": "Wymuszanie zatrzymania...",
   "b9a547b1936fb658": "Wymuś zatrzymanie",
   "b1ce6149856a7fd3": "Czeka na ciebie",
-  "5885d690f15f4962": "Answer the open requests of every thread here. A request disappears once its thread has your answer.",
-  "9e0409cdf1478ca6": "Nothing waits on you.",
   "3ec95125ff90f5aa": [
     "Oczekiwanie · ",
     {
@@ -11779,8 +11554,6 @@
       "v": "v"
     }
   ],
-  "7b0aa21dde485b57": "Open",
-  "add61d1394f2447b": "Backlog",
   "6cfcdea92cfd773f": "Kontrola wersji",
   "913eaa8bec3d6292": "Aby podnieść blok, naciśnij Spację lub Enter. Przesuwaj go strzałkami, upuść Spacją lub Enterem, a anuluj Escape.",
   "aef65e1ba59f67a4": ["Podniesiono: ", ["item"], "."],
@@ -13734,14 +13507,6 @@
   "b0e67819483ba238": "Nie udało się skopiować wzmianki",
   "95acc5776c80a51d": "Otwórz czat dla tego projektu i spróbuj ponownie.",
   "da538f16f19de0d3": "Wczytywanie…",
-  "585589489ae6f019": "Answered.",
-  "55b4114ec1de3d9b": ["Approval needed (", ["kind"], ")"],
-  "b3b64259d6648e1d": "Decline",
-  "a4620bf76d66be52": "Allow",
-  "f188695fee2dba31": "Open the thread",
-  "12132fd9cd08863e": "The agent has a question.",
-  "068fada42dd8dada": [" (+", ["count"], " more)"],
-  "41321190738b0318": "Answer",
   "4a60f865b23293c1": ["Szukaj plików ", ["projectName"]],
   "2a318dcf1e4415f9": [["error"], " Kliknij, aby ponowić próbę."],
   "2610f6db57c5e312": ["Pliki ", ["projectName"]],
@@ -17515,8 +17280,11 @@
   "8945d4f46f6f548f": "Przywróć domyślne wyświetlanie poziomu rozumowania",
   "ed11c79aa6b8865d": "Wyświetlanie poziomu rozumowania",
   "09e3374ce6e149d0": "Słowo (domyślnie)",
+  "45b09710cf223ed7": "Ukryj na ekranie wykryte adresy e-mail, adresy IP i klucze API. Niektóre dane mogą pozostać widoczne. Wysyłany i kopiowany tekst pozostaje bez zmian.",
   "b39959839820cb3f": "Składaj matematykę LaTeX, taką jak $x^2$ albo \\[x^2\\], w wiadomościach i podglądach Markdown. Edytor zachowuje edytowalne źródło TeX.",
   "fbf55f7b88a7ed01": "Przywróć domyślne renderowanie matematyki",
+  "a81738c75c1f0847": "Tryb transmisji",
+  "2b918a120ee107fa": "streaming udostępnianie ekranu prywatność sekrety",
   "742e09370bcf1022": "Renderowanie matematyki",
   "d63c0bde4186681f": "Ustaw, jak szybko panele się otwierają i zamykają.",
   "a7bf434e6b31c8fd": "Czas trwania animacji paneli",
@@ -17941,59 +17709,6 @@
       "v": "v"
     }
   ],
-  "46d8eb4a5e9a1d9e": "Remove every queued message in every thread? Runs under way go on. You can restore them for 24 hours.",
-  "173a0a05163c1610": ["Nothing was queued on ", ["label"]],
-  "cab98911df46cb7a": [
-    "Cleared the queue of ",
-    [
-      "threads",
-      "plural",
-      {
-        "one": [["threads"], " thread"],
-        "other": [["threads"], " threads"]
-      }
-    ],
-    " on ",
-    ["label"]
-  ],
-  "fae36c1e98576371": ["Could not clear the queues on ", ["label"]],
-  "513f6906b9fb6a03": "Put back every message that Clear queue removed in the last 24 hours? Each goes back into its thread's queue once.",
-  "42716057acad68a5": ["Nothing to restore on ", ["label"]],
-  "052bd739843d2cf9": [
-    "Put back ",
-    [
-      "messages",
-      "plural",
-      {
-        "one": [["messages"], " message"],
-        "other": [["messages"], " messages"]
-      }
-    ],
-    " in ",
-    [
-      "threads",
-      "plural",
-      {
-        "one": [["threads"], " thread"],
-        "other": [["threads"], " threads"]
-      }
-    ],
-    " on ",
-    ["label"]
-  ],
-  "e8d6342485f11070": [
-    [
-      "heldBack",
-      "plural",
-      {
-        "one": [["heldBack"], " more waits"],
-        "other": [["heldBack"], " more wait"]
-      }
-    ],
-    " in threads that stand still: they would start at once. Turn off \"Pause all queues\", then restore again."
-  ],
-  "ac7c812c47194cc6": ["Could not restore the queues on ", ["label"]],
-  "0ddbf4a0246b17ce": "Restore cleared",
   "e2965944edd98775": "Nie udało się zainstalować t3",
   "53d25c6a8148e181": "Nie udało się usunąć t3",
   "c5e4d388ae5d901d": "Nie udało się dodać t3 do PATH",
@@ -18001,6 +17716,25 @@
     "Inne t3 w ",
     ["path"],
     " uruchamia się pierwsze w nowym terminalu. Usuń je, aby korzystać z wersji T3 Code."
+  ],
+  "fa6555b0b7d0ae5c": [
+    "Uruchamiaj CLI T3 Code jako `t3` z dowolnego terminala w WSL (",
+    ["distro"],
+    ")."
+  ],
+  "985671631c3dd1db": [
+    "Zainstalowano w WSL (",
+    ["distro"],
+    ") w ",
+    ["path"],
+    ". Otwórz nowy terminal WSL, aby z niego korzystać."
+  ],
+  "b5de56eab5cea1d8": [
+    "Zainstalowano w WSL (",
+    ["distro"],
+    ") w ",
+    ["path"],
+    ", ale ten katalog nie jest jeszcze w Twoim PATH. Dodaj jego folder do PATH, aby uruchamiać `t3`."
   ],
   "003d296d65c98d09": "Uruchamiaj CLI T3 Code jako `t3` z dowolnego terminala.",
   "497204e7b2dfae2d": [
@@ -19643,39 +19377,6 @@
   "ef17f1556922239b": "Powiadomienia są niedostępne w tej przeglądarce. Sam dźwięk nadal jest dostępny.",
   "9ee6f063bf6f5ed6": "Zezwól na powiadomienia w ustawieniach przeglądarki lub systemu, a potem wybierz tę opcję ponownie. Sam dźwięk nadal jest dostępny.",
   "492e983fffbd2d95": "Powiadomienia wątków",
-  "7eb0424cbc829f15": [
-    "Send this message to up to ",
-    [
-      "limit",
-      "plural",
-      {
-        "one": [["limit"], " open thread"],
-        "other": [["limit"], " open threads"]
-      }
-    ],
-    " on ",
-    ["label"],
-    " that stand still? Each starts a turn now. Threads that work, wait on an answer, failed or are snoozed are left alone."
-  ],
-  "49804830c59033f4": "No open thread stands still",
-  "29c0b98fc6a1fc08": [
-    "Sent to ",
-    ["sent"],
-    " of ",
-    [
-      "still",
-      "plural",
-      {
-        "one": [["still"], " thread"],
-        "other": [["still"], " threads"]
-      }
-    ],
-    " standing still"
-  ],
-  "a6adb052add1a65d": "Could not send to the open threads",
-  "ece632aafdf9f094": "Message for all idle threads",
-  "8a3f032e53d07b6a": "At most this many threads",
-  "28b7e1e88de60102": "Send to idle threads",
   "6fecb28c9edcca49": ["Żądanie manifestu licencji nie powiodło się ze statusem ", ["status"], "."],
   "3da7bd7eaf07f4f9": "Nie udało się wczytać manifestu licencji.",
   "fde6363e9a175991": "Wczytywanie manifestu licencji trwało zbyt długo.",
@@ -19701,145 +19402,6 @@
   "c25215fb0fe7b236": "Uwagi open source są niedostępne",
   "dfabc4c20ab78d41": "Żadna licencja nie pasuje do tego wyszukiwania.",
   "a6f0345697704afa": "Wczytywanie uwag open source…",
-  "0bd4d6af1e0c7d0d": "Only scheduled task threads",
-  "b59e3396f0fb735c": "Only threads without a task",
-  "dd3a87d8a7bc5166": ["thinking ", ["effort"]],
-  "d43ff43fa1abe83a": [
-    "Set ",
-    ["what"],
-    " on every ",
-    [
-      "scope",
-      "select",
-      {
-        "adhoc": "open thread without a task",
-        "all": "open thread",
-        "other": "",
-        "tasks": "scheduled task thread"
-      }
-    ],
-    " on ",
-    ["label"],
-    "? Each thread uses it from its next message; a run under way is not touched. A thread that moves to another model or account loses its prompt cache: its next message pays its whole context again at the cache-write price."
-  ],
-  "b3fb5f0cf95abb69": [
-    "Put back the models every ",
-    [
-      "scope",
-      "select",
-      {
-        "adhoc": "open thread without a task",
-        "all": "open thread",
-        "other": "",
-        "tasks": "scheduled task thread"
-      }
-    ],
-    " on ",
-    ["label"],
-    " had before? Threads you have changed since keep your choice."
-  ],
-  "49b247cce9725f90": [
-    "Every ",
-    [
-      "scope",
-      "select",
-      {
-        "adhoc": "open thread without a task",
-        "all": "open thread",
-        "other": "",
-        "tasks": "scheduled task thread"
-      }
-    ],
-    " already had this"
-  ],
-  "c9202f882db08090": [
-    [
-      "threads",
-      "plural",
-      {
-        "one": [
-          "Set on ",
-          ["threads"],
-          " ",
-          [
-            "scope",
-            "select",
-            {
-              "adhoc": "open thread without a task",
-              "all": "open thread",
-              "other": "",
-              "tasks": "scheduled task thread"
-            }
-          ]
-        ],
-        "other": [
-          "Set on ",
-          ["threads"],
-          " ",
-          [
-            "scope",
-            "select",
-            {
-              "adhoc": "open threads without a task",
-              "all": "open threads",
-              "other": "",
-              "tasks": "scheduled task threads"
-            }
-          ]
-        ]
-      }
-    ]
-  ],
-  "9a621d4499a214af": "Could not set the model on the open threads",
-  "c25219f3b4d6567a": "Nothing to put back",
-  "ef8c3c2c17cdac08": [
-    "Put back on ",
-    [
-      "threads",
-      "plural",
-      {
-        "one": [["threads"], " thread"],
-        "other": [["threads"], " threads"]
-      }
-    ]
-  ],
-  "e9762609e657fde2": "Could not restore the models",
-  "fbb50e7db6e2fd8e": "each thread stays on its own account",
-  "99f2788eeedb0612": ["In force for all open threads: ", ["rule"], "."],
-  "3643a51cca2e554c": ["In force for scheduled task threads: ", ["rule"], "."],
-  "c4d5519a679aa4b0": ["In force for threads without a task: ", ["rule"], "."],
-  "386ec856964fa2b4": "Until you put it back, a thread that opens later is set to it when a task, an agent or the server writes to it. A thread you have written in since keeps the model you picked in the composer.",
-  "2becde220b431acf": "Which threads",
-  "f4de46db93a0115e": "Filter the model list",
-  "7f61f25b9684a20e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Filter ", ["count"], " models"],
-        "other": ["Filter ", ["count"], " models"]
-      }
-    ]
-  ],
-  "489683bc5ae09f0b": "Model for all open threads",
-  "8012a5c37aef73e7": "Keep each thread's model",
-  "08dd1a7aa7b4bd46": "Thinking level for all open threads",
-  "6dbd94dd439e6ddf": "Keep thinking level",
-  "8577cd7691f726db": "Keep each thread on its own account",
-  "c3e4f5154c9eb052": [
-    "Set on ",
-    [
-      "scope",
-      "select",
-      {
-        "adhoc": "open threads without a task",
-        "all": "all open threads",
-        "other": "",
-        "tasks": "scheduled task threads"
-      }
-    ]
-  ],
-  "72962eee84a18d12": "Put back",
   "b52370a0dcac31a2": "Podgląd animacji panelu powtórek",
   "1ecf552066a9867c": ["Wyślij ", ["signal"]],
   "7048eb1a797cac72": [
@@ -24280,11 +23842,6 @@
   "4e3651869ea68676": "Postęp konfiguracji",
   "e7bc1ae8c3cc7ad1": [["step"], ", krok ", ["number"], ", ", ["summary"]],
   "714f828e9d55616b": [["step"], ", krok ", ["number"]],
-  "44cb11c9b1a3b71b": "each on its own account",
-  "1c930ff95872a0ff": ["Model rule for all open threads: ", ["rule"]],
-  "11d36f3d9c10bba4": ["Model rule for task threads: ", ["tasks"], "; other threads: ", ["others"]],
-  "1eca5ba7995e519f": ["Model rule for task threads: ", ["rule"]],
-  "c680e74575dd89e0": ["Model rule for other threads: ", ["rule"]],
   "8d802467f2a7f93b": "Pokazać użycie agentów?",
   "7722abfa18e471c0": "T3 Code odczytuje te dane z każdego agenta w całym systemie. Wybierz, którym agentom na to pozwolić.",
   "d0eb90f0a42166b7": "Nie zezwalaj",
@@ -24333,36 +23890,6 @@
   "6bbf019322d4310a": "Limit $0",
   "809a44f7d19a7a67": "Zarządzaj użyciem",
   "2bebb2c9c65ced7b": "T3 Code nie może pokazać limitów dla połączeń ChatGPT. Sprawdź użycie w ChatGPT albo użyj logowania subskrypcją Codex CLI, aby zobaczyć limity tutaj.",
-  "6a6c3a0c4ad4c376": ["Last ", ["days"], " days"],
-  "b2bfd4ed6cbc9896": "recorded since this environment started keeping history",
-  "fb4879ebaf43207c": "The line falls as an allowance is used; a dashed red line is a reset.",
-  "e56617d2e28ee1e7": [
-    "At the resets in this period ",
-    ["points"],
-    " percentage points of weekly or monthly allowance went unused across all accounts."
-  ],
-  "128022c2bb92012b": "No weekly or monthly allowance went unused at a reset in this period.",
-  "6544c8e57f38fae1": [["window"], ": ", ["percent"], "% left"],
-  "dc2dba10a4ff852d": [["percent"], "% left"],
-  "ca0226de8709fd6b": [["days"], " points used per day"],
-  "8e13d68128c293ab": [
-    [
-      "resets",
-      "plural",
-      {
-        "one": [["points"], " points unused at the reset"],
-        "other": [["points"], " points unused at ", ["resets"], " resets"]
-      }
-    ]
-  ],
-  "94a4d448531fe22d": ["At this pace empty ", ["empty"], ", before the reset ", ["reset"]],
-  "bfdf50ebc6c1de30": ["At this pace ", ["percent"], "% stays unused at the reset ", ["reset"]],
-  "7d3d69aa971a4dc3": [["window"], " reset"],
-  "d44c9d7ace271a77": [["percent"], "% unused"],
-  "9e0af48fe9cd2bc6": [["percent"], "% used at ", ["time"]],
-  "1456097f01af03ab": ["early, was due ", ["due"]],
-  "b65ec8958b3f8946": "early",
-  "e98c885f1bffa7d0": "on schedule",
   "d57eef71f53204b9": "Koszt",
   "794c799ae95f95cd": "Bez ceny",
   "f22f04439026c7a9": "Tokeny",
@@ -25917,6 +25444,506 @@
   "c626556267b04869": "Nie wysłano podyktowanej wiadomości. Zabezpiecz lub usuń klucze w pierwotnej wersji roboczej i wyślij ponownie.",
   "215ec8bfe5df602c": "Nadal trwa wstawianie instrukcji umiejętności do tej wiadomości.",
   "3f03e263cdc77407": "Wyślij ponownie, gdy pojawią się w wersji roboczej.",
+  "1774ab1bf4f8947d": "Wspólna szerokość panelu",
+  "0a29678f5952bd2d": "prawy boczny panel diff zmiany przeglądarka zmiana rozmiaru rozmiar każdy wszystkie wątki",
+  "b782e83d7a9d58a7": "Używaj jednej szerokości prawego panelu w każdym wątku. Po wyłączeniu każdy wątek zachowuje własną szerokość.",
+  "73002d07c97d5cdf": "Przywróć domyślną wspólną szerokość panelu",
+  "7617d40445b3d64c": "Używaj tej samej szerokości prawego panelu w każdym wątku",
+  "a44a812235ffb76d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " automation paused"],
+        "other": [["count"], " automations paused"]
+      }
+    ]
+  ],
+  "06fd6f408d6fb544": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " automation paused"],
+        "other": [["count"], " automations paused"]
+      }
+    ],
+    ", a run has been due since ",
+    ["since"]
+  ],
+  "6272284ba0f33dd4": [["running"], " on"],
+  "a6c96ee05916d981": "automations paused",
+  "e61a9c83efe1bc62": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " automation on"],
+        "other": [["count"], " automations on"]
+      }
+    ]
+  ],
+  "42e21b583adc986d": "queues paused",
+  "b505c5551ec900dc": "Cockpit",
+  "638d5518f528b2e5": [["open"], " open · ", ["active"], " active · ", ["needYou"], " need you"],
+  "a47a866b824acad0": [
+    "list shows ",
+    [
+      "filter",
+      "select",
+      {
+        "idle": "idle",
+        "needYou": "need you",
+        "other": "",
+        "working": "active"
+      }
+    ],
+    " only"
+  ],
+  "93dd707d02729f39": "Open",
+  "1e8d06a8f4344e7a": "Active",
+  "6664be760b9a603d": "Need you",
+  "d069bd585f8abb1b": "Idle",
+  "642e4e3096c7730c": [
+    "List shows ",
+    [
+      "filter",
+      "select",
+      {
+        "idle": "idle",
+        "needYou": "need you",
+        "other": "",
+        "working": "active"
+      }
+    ],
+    " only"
+  ],
+  "c63bb34fa64dad26": "show all",
+  "4b8fd7bcb686f17e": "No open threads.",
+  "3d7e6cce66afa5bb": [["share"], "% of open threads wait on you"],
+  "43e4cb862a007dee": [["count"], " on background work"],
+  "1697d72f82107511": [
+    "An update is waiting to go in: tasks start again in ",
+    ["wait"],
+    " at the latest"
+  ],
+  "0517a67efba0be1a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread waits"],
+        "other": [["count"], " threads wait"]
+      }
+    ],
+    " for your answer, the longest for ",
+    ["wait"]
+  ],
+  "738f64dcd7678ba7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " running turn"],
+        "other": [["count"], " running turns"]
+      }
+    ],
+    " without a sign of life for ",
+    ["wait"]
+  ],
+  "29e5062184570181": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread carries"],
+        "other": [["count"], " threads carry"]
+      }
+    ],
+    " over ",
+    ["limit"],
+    " context, the largest ",
+    ["largest"],
+    ": compact or start a new thread"
+  ],
+  "636b4d76bc294172": "List shows selected threads only · show all",
+  "88fb49e7eae3711a": [
+    [
+      "messages",
+      "plural",
+      {
+        "one": [["messages"], " message waits"],
+        "other": [["messages"], " messages wait"]
+      }
+    ],
+    " in ",
+    [
+      "threads",
+      "plural",
+      {
+        "one": [["threads"], " thread"],
+        "other": [["threads"], " threads"]
+      }
+    ],
+    ", oldest ",
+    ["wait"]
+  ],
+  "82ad830d51f1734d": "Checklists of all threads",
+  "6127b6809792490f": [
+    [
+      "attention",
+      "plural",
+      {
+        "one": [["attention"], " point needs"],
+        "other": [["attention"], " points need"]
+      }
+    ],
+    " you"
+  ],
+  "c52c7e39694464a6": [["count"], " open"],
+  "e4d1e1e57e0db3c7": [["count"], " backlog"],
+  "4733f842c959dfb7": [["count"], " done"],
+  "59e1f5556bf57350": ["Allowance used per hour over the last ", ["hours"], " hours"],
+  "2abf15de066df16f": [
+    [
+      "off",
+      "plural",
+      {
+        "one": [["off"], " open thread differs"],
+        "other": [["off"], " open threads differ"]
+      }
+    ],
+    " from it."
+  ],
+  "d253b9898166cedc": "Change",
+  "2203e331d0dd53f2": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "pts/h"
+  ],
+  "b2ee8f7e238b109a": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "runs out ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    ", before its reset ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    ".",
+    " ",
+    {
+      "t": "span",
+      "i": 5,
+      "c": {
+        "i": 6,
+        "v": "v"
+      }
+    },
+    " ",
+    "would leave ",
+    {
+      "i": 7,
+      "v": "v"
+    },
+    "% unused.",
+    " ",
+    {
+      "t": "span",
+      "i": 8,
+      "c": "Move work"
+    }
+  ],
+  "5885d690f15f4962": "Answer the open requests of every thread here. A request disappears once its thread has your answer.",
+  "9e0409cdf1478ca6": "Nothing waits on you.",
+  "7b0aa21dde485b57": "Open",
+  "add61d1394f2447b": "Backlog",
+  "585589489ae6f019": "Answered.",
+  "55b4114ec1de3d9b": ["Approval needed (", ["kind"], ")"],
+  "b3b64259d6648e1d": "Decline",
+  "a4620bf76d66be52": "Allow",
+  "f188695fee2dba31": "Open the thread",
+  "12132fd9cd08863e": "The agent has a question.",
+  "068fada42dd8dada": [" (+", ["count"], " more)"],
+  "41321190738b0318": "Answer",
+  "46d8eb4a5e9a1d9e": "Remove every queued message in every thread? Runs under way go on. You can restore them for 24 hours.",
+  "173a0a05163c1610": ["Nothing was queued on ", ["label"]],
+  "cab98911df46cb7a": [
+    "Cleared the queue of ",
+    [
+      "threads",
+      "plural",
+      {
+        "one": [["threads"], " thread"],
+        "other": [["threads"], " threads"]
+      }
+    ],
+    " on ",
+    ["label"]
+  ],
+  "fae36c1e98576371": ["Could not clear the queues on ", ["label"]],
+  "513f6906b9fb6a03": "Put back every message that Clear queue removed in the last 24 hours? Each goes back into its thread's queue once.",
+  "42716057acad68a5": ["Nothing to restore on ", ["label"]],
+  "052bd739843d2cf9": [
+    "Put back ",
+    [
+      "messages",
+      "plural",
+      {
+        "one": [["messages"], " message"],
+        "other": [["messages"], " messages"]
+      }
+    ],
+    " in ",
+    [
+      "threads",
+      "plural",
+      {
+        "one": [["threads"], " thread"],
+        "other": [["threads"], " threads"]
+      }
+    ],
+    " on ",
+    ["label"]
+  ],
+  "e8d6342485f11070": [
+    [
+      "heldBack",
+      "plural",
+      {
+        "one": [["heldBack"], " more waits"],
+        "other": [["heldBack"], " more wait"]
+      }
+    ],
+    " in threads that stand still: they would start at once. Turn off \"Pause all queues\", then restore again."
+  ],
+  "ac7c812c47194cc6": ["Could not restore the queues on ", ["label"]],
+  "0ddbf4a0246b17ce": "Restore cleared",
+  "7eb0424cbc829f15": [
+    "Send this message to up to ",
+    [
+      "limit",
+      "plural",
+      {
+        "one": [["limit"], " open thread"],
+        "other": [["limit"], " open threads"]
+      }
+    ],
+    " on ",
+    ["label"],
+    " that stand still? Each starts a turn now. Threads that work, wait on an answer, failed or are snoozed are left alone."
+  ],
+  "49804830c59033f4": "No open thread stands still",
+  "29c0b98fc6a1fc08": [
+    "Sent to ",
+    ["sent"],
+    " of ",
+    [
+      "still",
+      "plural",
+      {
+        "one": [["still"], " thread"],
+        "other": [["still"], " threads"]
+      }
+    ],
+    " standing still"
+  ],
+  "a6adb052add1a65d": "Could not send to the open threads",
+  "ece632aafdf9f094": "Message for all idle threads",
+  "8a3f032e53d07b6a": "At most this many threads",
+  "28b7e1e88de60102": "Send to idle threads",
+  "0bd4d6af1e0c7d0d": "Only scheduled task threads",
+  "b59e3396f0fb735c": "Only threads without a task",
+  "dd3a87d8a7bc5166": ["thinking ", ["effort"]],
+  "d43ff43fa1abe83a": [
+    "Set ",
+    ["what"],
+    " on every ",
+    [
+      "scope",
+      "select",
+      {
+        "adhoc": "open thread without a task",
+        "all": "open thread",
+        "other": "",
+        "tasks": "scheduled task thread"
+      }
+    ],
+    " on ",
+    ["label"],
+    "? Each thread uses it from its next message; a run under way is not touched. A thread that moves to another model or account loses its prompt cache: its next message pays its whole context again at the cache-write price."
+  ],
+  "b3fb5f0cf95abb69": [
+    "Put back the models every ",
+    [
+      "scope",
+      "select",
+      {
+        "adhoc": "open thread without a task",
+        "all": "open thread",
+        "other": "",
+        "tasks": "scheduled task thread"
+      }
+    ],
+    " on ",
+    ["label"],
+    " had before? Threads you have changed since keep your choice."
+  ],
+  "49b247cce9725f90": [
+    "Every ",
+    [
+      "scope",
+      "select",
+      {
+        "adhoc": "open thread without a task",
+        "all": "open thread",
+        "other": "",
+        "tasks": "scheduled task thread"
+      }
+    ],
+    " already had this"
+  ],
+  "c9202f882db08090": [
+    [
+      "threads",
+      "plural",
+      {
+        "one": [
+          "Set on ",
+          ["threads"],
+          " ",
+          [
+            "scope",
+            "select",
+            {
+              "adhoc": "open thread without a task",
+              "all": "open thread",
+              "other": "",
+              "tasks": "scheduled task thread"
+            }
+          ]
+        ],
+        "other": [
+          "Set on ",
+          ["threads"],
+          " ",
+          [
+            "scope",
+            "select",
+            {
+              "adhoc": "open threads without a task",
+              "all": "open threads",
+              "other": "",
+              "tasks": "scheduled task threads"
+            }
+          ]
+        ]
+      }
+    ]
+  ],
+  "9a621d4499a214af": "Could not set the model on the open threads",
+  "c25219f3b4d6567a": "Nothing to put back",
+  "ef8c3c2c17cdac08": [
+    "Put back on ",
+    [
+      "threads",
+      "plural",
+      {
+        "one": [["threads"], " thread"],
+        "other": [["threads"], " threads"]
+      }
+    ]
+  ],
+  "e9762609e657fde2": "Could not restore the models",
+  "fbb50e7db6e2fd8e": "each thread stays on its own account",
+  "99f2788eeedb0612": ["In force for all open threads: ", ["rule"], "."],
+  "3643a51cca2e554c": ["In force for scheduled task threads: ", ["rule"], "."],
+  "c4d5519a679aa4b0": ["In force for threads without a task: ", ["rule"], "."],
+  "386ec856964fa2b4": "Until you put it back, a thread that opens later is set to it when a task, an agent or the server writes to it. A thread you have written in since keeps the model you picked in the composer.",
+  "2becde220b431acf": "Which threads",
+  "f4de46db93a0115e": "Filter the model list",
+  "7f61f25b9684a20e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Filter ", ["count"], " models"],
+        "other": ["Filter ", ["count"], " models"]
+      }
+    ]
+  ],
+  "489683bc5ae09f0b": "Model for all open threads",
+  "8012a5c37aef73e7": "Keep each thread's model",
+  "08dd1a7aa7b4bd46": "Thinking level for all open threads",
+  "6dbd94dd439e6ddf": "Keep thinking level",
+  "8577cd7691f726db": "Keep each thread on its own account",
+  "c3e4f5154c9eb052": [
+    "Set on ",
+    [
+      "scope",
+      "select",
+      {
+        "adhoc": "open threads without a task",
+        "all": "all open threads",
+        "other": "",
+        "tasks": "scheduled task threads"
+      }
+    ]
+  ],
+  "72962eee84a18d12": "Put back",
+  "44cb11c9b1a3b71b": "each on its own account",
+  "1c930ff95872a0ff": ["Model rule for all open threads: ", ["rule"]],
+  "11d36f3d9c10bba4": ["Model rule for task threads: ", ["tasks"], "; other threads: ", ["others"]],
+  "1eca5ba7995e519f": ["Model rule for task threads: ", ["rule"]],
+  "c680e74575dd89e0": ["Model rule for other threads: ", ["rule"]],
+  "6a6c3a0c4ad4c376": ["Last ", ["days"], " days"],
+  "b2bfd4ed6cbc9896": "recorded since this environment started keeping history",
+  "fb4879ebaf43207c": "The line falls as an allowance is used; a dashed red line is a reset.",
+  "e56617d2e28ee1e7": [
+    "At the resets in this period ",
+    ["points"],
+    " percentage points of weekly or monthly allowance went unused across all accounts."
+  ],
+  "128022c2bb92012b": "No weekly or monthly allowance went unused at a reset in this period.",
+  "6544c8e57f38fae1": [["window"], ": ", ["percent"], "% left"],
+  "dc2dba10a4ff852d": [["percent"], "% left"],
+  "ca0226de8709fd6b": [["days"], " points used per day"],
+  "8e13d68128c293ab": [
+    [
+      "resets",
+      "plural",
+      {
+        "one": [["points"], " points unused at the reset"],
+        "other": [["points"], " points unused at ", ["resets"], " resets"]
+      }
+    ]
+  ],
+  "94a4d448531fe22d": ["At this pace empty ", ["empty"], ", before the reset ", ["reset"]],
+  "bfdf50ebc6c1de30": ["At this pace ", ["percent"], "% stays unused at the reset ", ["reset"]],
+  "7d3d69aa971a4dc3": [["window"], " reset"],
+  "d44c9d7ace271a77": [["percent"], "% unused"],
+  "9e0af48fe9cd2bc6": [["percent"], "% used at ", ["time"]],
+  "1456097f01af03ab": ["early, was due ", ["due"]],
+  "b65ec8958b3f8946": "early",
+  "e98c885f1bffa7d0": "on schedule",
   "3f940932c89453d9": [
     [
       "count",
