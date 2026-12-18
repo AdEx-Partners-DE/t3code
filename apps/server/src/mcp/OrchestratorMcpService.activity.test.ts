@@ -1201,6 +1201,80 @@ it.layer(layerBase)("OrchestratorMcpService activity", (it) => {
     }),
   );
 
+  it.effect("readThread names the thread that sent a message with t3_thread_send", () =>
+    Effect.gen(function* () {
+      const shell = makeShell({ threadId: parentThreadId, title: "Parent" });
+      const message = (
+        id: string,
+        text: string,
+        sender: Partial<OrchestrationV2ThreadProjection["messages"][number]>,
+      ): OrchestrationV2ThreadProjection["messages"][number] => ({
+        id: MessageId.make(id),
+        threadId: parentThreadId,
+        runId: activeRunId,
+        nodeId: null,
+        createdBy: "user",
+        creationSource: "web",
+        role: "user",
+        text,
+        attachments: [],
+        streaming: false,
+        createdAt: now,
+        updatedAt: now,
+        ...sender,
+      });
+      const messages = [
+        message("message-from-child", "Child reporting in", {
+          createdBy: "agent",
+          creationSource: "mcp",
+          senderThreadId: childThreadId,
+        }),
+        message("message-from-user", "Thanks", {}),
+      ];
+      const rows = messages.map((sent, position) =>
+        makeTimelineRow({
+          position,
+          visibility: "local",
+          sourceThreadId: parentThreadId,
+          sourceItemId: TurnItemId.make(`item-${sent.id}`),
+          runId: activeRunId,
+          title: null,
+          content: { messageId: sent.id, text: sent.text },
+        }),
+      );
+      const projection = makeProjection(shell, {
+        runs: [makeRun({ id: activeRunId, ordinal: 1, status: "running" })],
+        visibleTurnItems: rows,
+        messages,
+      });
+
+      const layer = layerService({
+        getTimelinePage: () =>
+          Effect.succeed({
+            items: rows,
+            totalItems: rows.length,
+            hasMore: false,
+            hasEarlier: false,
+          }),
+        getThreadRecords: () => Effect.succeed(projection),
+        getProjectThreadRecords: () => Effect.succeed(projection),
+        getRunCount: () => Effect.succeed(projection.runs.length),
+        getThreadShell: () => Effect.succeed(shell),
+      });
+
+      yield* Effect.gen(function* () {
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        const result = yield* service.readThread(makeScope(), { threadId: parentThreadId });
+        const [fromChild, fromUser] = result.items;
+        expect(fromChild?.messageId).toBe("message-from-child");
+        expect(fromChild?.senderThreadId).toBe(childThreadId);
+        expect(fromUser?.messageId).toBe("message-from-user");
+        // Messages without a sending thread omit the field rather than returning null.
+        expect(fromUser).not.toHaveProperty("senderThreadId");
+      }).pipe(Effect.provide(layer));
+    }),
+  );
+
   it.effect(
     "requestSecret writes pasted values to real files and enforces fields card delivery policy",
     () =>

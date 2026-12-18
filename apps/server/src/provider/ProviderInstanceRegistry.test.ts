@@ -747,6 +747,61 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
+  it.effect("re-reads Claude usage on an explicit refresh once the reading is a minute old", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const fixtures = yield* makeTildeProviderFixtures();
+      // The fixture reports a full session window until the marker exists, then an idle one that
+      // the reading drops, so a re-read is told apart from the capabilities cache.
+      const marker = path.join(fixtures.claudeHomePath, "usage-changed");
+      const probeLog = path.join(fixtures.claudeHomePath, "probes.log");
+      const probeCount = fs.readFileString(probeLog).pipe(
+        Effect.map((content) => content.trim().split("\n").filter(Boolean).length),
+        Effect.orElseSucceed(() => 0),
+      );
+      const claudeId = ProviderInstanceId.make("claude_usage_refresh");
+      const { registry } = yield* makeProviderInstanceRegistry<ClaudeDriverEnv>({
+        drivers: [ClaudeDriver],
+        configMap: {
+          [claudeId]: {
+            driver: ProviderDriverKind.make("claudeAgent"),
+            enabled: true,
+            environment: [
+              { name: "T3_CLAUDE_RESET_MARKER", value: marker, sensitive: false },
+              { name: "T3_CLAUDE_PROBE_LOG", value: probeLog, sensitive: false },
+            ],
+            config: makeClaudeConfig({
+              enabled: true,
+              binaryPath: fixtures.claudeBinaryPath,
+              homePath: fixtures.claudeHomePath,
+            }),
+          },
+        },
+      });
+      const claude = yield* registry.getInstance(claudeId);
+      expect(claude).toBeDefined();
+
+      const first = yield* claude!.snapshot.refresh;
+      expect(first.usageLimits?.windows[0]?.usedPercent).toBe(100);
+      const probesBeforeSecond = yield* probeCount;
+      yield* fs.writeFileString(marker, "changed");
+
+      // Claude's capabilities probe keeps a fresh reading for five minutes, so a refresh
+      // inside the floor is answered from that cache.
+      const withinFloor = yield* claude!.snapshot.refresh;
+      expect(withinFloor.usageLimits).toEqual(first.usageLimits);
+      expect(yield* probeCount).toBe(probesBeforeSecond);
+
+      // A minute later the floor has passed, so an explicit refresh re-reads Claude.
+      yield* TestClock.adjust("1 minute");
+      const afterFloor = yield* claude!.snapshot.refresh;
+      expect(afterFloor.usageLimits?.checkedAt).not.toBe(first.usageLimits?.checkedAt);
+      expect(afterFloor.usageLimits?.windows).toEqual([]);
+      expect(yield* probeCount).toBeGreaterThan(probesBeforeSecond);
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   const makeClaudeResetRegistry = (usageAccess: "allowed" | undefined) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

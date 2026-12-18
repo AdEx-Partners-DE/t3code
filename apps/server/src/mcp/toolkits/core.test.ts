@@ -754,6 +754,80 @@ it.effect("only a full-access client may change a thread's own agent mode", () =
   );
 });
 
+it.effect(
+  "agents read a thread's checklist and set a point through the shared checklist service",
+  () => {
+    const otherThreadId = ThreadId.make("other-project-thread");
+    return Effect.gen(function* () {
+      const server = yield* McpServer.McpServer;
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const config = yield* ServerConfig.ServerConfig;
+      const directory = path.join(config.stateDir, "thread-checklists");
+      yield* fs.makeDirectory(directory, { recursive: true });
+      yield* fs.writeFileString(
+        path.join(directory, `${otherThreadId}.json`),
+        JSON.stringify({
+          threadId: otherThreadId,
+          generatedAt: "2026-10-16T16:00:00.000Z",
+          basedOnRunId: null,
+          items: [{ text: "Deploy prüfen", status: "open" }],
+        }),
+      );
+      const call = (name: string, args: Record<string, unknown>) =>
+        server
+          .callTool({ name, arguments: args })
+          .pipe(
+            Effect.provideService(McpInvocationContext.McpInvocationContext, clientScope("auto")),
+            Effect.provideService(McpSchema.McpServerClient, client),
+          );
+
+      const read = yield* call("t3_thread_checklist", { threadId: otherThreadId });
+      expect(read.isError).toBe(false);
+      expect(read.structuredContent).toMatchObject({
+        checklist: { items: [{ text: "Deploy prüfen", status: "open" }] },
+      });
+
+      const set = yield* call("t3_thread_checklist_set", {
+        threadId: otherThreadId,
+        text: "Deploy prüfen",
+        status: "done",
+      });
+      expect(set.structuredContent).toMatchObject({
+        checklist: { items: [{ text: "Deploy prüfen", status: "done", setByUser: true }] },
+      });
+
+      // The way back: the point goes to the checklist, which rewrites it from the
+      // thread. This thread has no finished turns, so the rewrite keeps nothing.
+      const released = yield* call("t3_thread_checklist_set", {
+        threadId: otherThreadId,
+        text: "Deploy prüfen",
+        status: "auto",
+      });
+      expect(released.structuredContent).toMatchObject({ checklist: { items: [] } });
+    }).pipe(
+      Effect.provide(
+        McpHttpServer.layerThreadToolkit.pipe(
+          Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+          Layer.provideMerge(
+            layerCoreSupport({
+              seedThreads: [
+                {
+                  ...McpToolAccessTestkit.liveThreadShell(otherThreadId, {
+                    runtimeMode: "auto",
+                    activeRunId: null,
+                  }),
+                  projectId: ProjectId.make("other-project"),
+                },
+              ],
+            }),
+          ),
+        ),
+      ),
+    );
+  },
+);
+
 it.effect("hides act-as-caller tools from a client caller", () =>
   Effect.gen(function* () {
     const server = yield* McpServer.McpServer;

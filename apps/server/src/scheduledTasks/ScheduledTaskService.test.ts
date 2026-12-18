@@ -43,6 +43,8 @@ import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
 
 const isScheduledTaskError = Schema.is(ScheduledTaskError);
@@ -120,6 +122,107 @@ const insertRow = (
     last_run_error: null,
     run_count: 0,
   })}`;
+
+it.effect.each([
+  ["interval", "pending"],
+  ["interval", "running"],
+  ["fixed_time", "pending"],
+  ["fixed_time", "running"],
+] as const)(
+  "defers a bound %s catch-up while its restart continuation is %s",
+  ([trigger, continuationStatus]) =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const now = "2026-09-09T12:00:00.000Z";
+      const scheduleJson =
+        trigger === "interval"
+          ? '{"type":"interval","everyMs":60000}'
+          : '{"type":"fixed_time","timeOfDay":"12:00"}';
+      yield* TestClock.setTime(Date.parse(now) + 1_000);
+      for (const id of ["bound", "fresh"]) {
+        yield* insertRow(
+          sql,
+          { id, next: now, enabled: 1, status: "succeeded", scheduleJson },
+          now,
+        );
+      }
+      yield* sql`UPDATE scheduled_tasks SET thread_id = 'thread:restart', run_count = 1
+                 WHERE task_id = 'bound'`;
+      yield* sql`INSERT INTO orchestration_v2_effect_outbox (
+        effect_id, command_id, thread_id, effect_type, payload_json, status,
+        available_at, created_at, updated_at
+      ) VALUES (
+        'effect:restart-continuation:cut', 'command:restart', 'thread:restart',
+        'provider-runtime.continue', '{"type":"provider-runtime.continue","sourceRunId":"cut"}',
+        ${continuationStatus}, ${now}, ${now}, ${now}
+      )`;
+      const sends: Parameters<
+        ThreadManagementService.ThreadManagementService["Service"]["sendToThread"]
+      >[0][] = [];
+      let launches = 0;
+      let poll: Effect.Effect<void> | undefined;
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          yield* Layer.build(
+            makeScheduledTaskServiceLayer({
+              sql,
+              scheduler: {
+                // Idle, portfolio and webhook work register polls too; this drives the timed one.
+                register: <E, R>(name: string, work: Effect.Effect<void, E, R>) =>
+                  Effect.context<R>().pipe(
+                    Effect.map((context) => {
+                      if (name !== "scheduled-tasks") return;
+                      poll = work.pipe(Effect.provideContext(context), Effect.orDie);
+                    }),
+                  ),
+              },
+              decorateLaunch: (real) => ({
+                ...real,
+                launch: (input) => {
+                  launches += 1;
+                  return Effect.succeed(makeStubLaunchResult(ThreadId.make("thread:fresh"), input));
+                },
+              }),
+              decorateThreadManagement: (real) => ({
+                ...real,
+                sendToThread: (input) => {
+                  sends.push(input);
+                  return Effect.succeed({} as never);
+                },
+              }),
+            }),
+          );
+          assert.isDefined(poll);
+          yield* poll!;
+          assert.lengthOf(sends, 0);
+          assert.equal(launches, 1);
+          const deferred = yield* sql<{ next_run_at: string; run_count: number }>`
+            SELECT next_run_at, run_count FROM scheduled_tasks WHERE task_id = 'bound'
+          `;
+          assert.equal(deferred[0]?.next_run_at, now);
+          assert.equal(deferred[0]?.run_count, 1);
+
+          yield* sql`UPDATE orchestration_v2_effect_outbox SET status = 'succeeded'`;
+          yield* poll!;
+          assert.lengthOf(sends, 1);
+          assert.equal(sends[0]?.threadId, "thread:restart");
+          assert.equal(sends[0]?.mode, "queue");
+          const completed = yield* sql<{
+            next_run_at: string;
+            run_count: number;
+            last_run_status: string;
+          }>`SELECT next_run_at, run_count, last_run_status FROM scheduled_tasks
+             WHERE task_id = 'bound'`;
+          assert.equal(completed[0]?.last_run_status, "succeeded");
+          assert.equal(completed[0]?.run_count, 2);
+          assert.isAbove(Date.parse(completed[0]!.next_run_at), Date.parse(now) + 1_000);
+          yield* poll!;
+          assert.lengthOf(sends, 1);
+          assert.equal(launches, 1);
+        }),
+      );
+    }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
 
 it.effect("loads only due tasks and skips corrupt due rows without decoding settled tasks", () =>
   Effect.gen(function* () {
@@ -228,6 +331,18 @@ it.effect(
       const hugeInterval = '{"type":"interval","everyMs":9000000000000000}';
       for (const row of [
         { id: "stuck-valid", next: now, status: "running" },
+        {
+          id: "stuck-fixed",
+          next: now,
+          status: "running",
+          scheduleJson: '{"type":"fixed_time","timeOfDay":"12:00"}',
+        },
+        {
+          id: "stuck-webhook",
+          next: null,
+          status: "running",
+          scheduleJson: '{"type":"webhook","signature":null}',
+        },
         { id: "stuck-corrupt", next: now, status: "running", scheduleJson: "broken" },
         { id: "stuck-huge", next: now, status: "running", scheduleJson: hugeInterval },
         { id: null, next: now, status: "running" },
@@ -292,16 +407,26 @@ it.effect(
       }>`SELECT task_id, last_run_status, last_run_error, next_run_at, run_count
        FROM scheduled_tasks ORDER BY task_id`;
       const byId = new Map(rows.map((row) => [row.task_id, row]));
-      assert.equal(rows.length, 9);
+      assert.equal(rows.length, 11);
       assert.equal(byId.get("stuck-valid")?.last_run_status, "failed");
       assert.isNotNull(byId.get("stuck-valid")?.next_run_at);
+      assert.isAbove(Date.parse(byId.get("stuck-fixed")!.next_run_at!), Date.parse(now) + 7_000);
+      assert.isNull(byId.get("stuck-webhook")?.next_run_at);
       assert.equal(byId.get("stuck-corrupt")?.last_run_status, "failed");
       assert.equal(byId.get(null)?.last_run_status, "failed");
       const stuckHuge = byId.get("stuck-huge");
       assert.equal(stuckHuge?.last_run_status, "failed");
       assert.isNull(stuckHuge?.next_run_at);
-      for (const id of ["stuck-valid", "stuck-corrupt", "stuck-huge", null]) {
+      for (const id of [
+        "stuck-valid",
+        "stuck-fixed",
+        "stuck-webhook",
+        "stuck-corrupt",
+        "stuck-huge",
+        null,
+      ]) {
         const row = byId.get(id);
+        assert.equal(row?.last_run_status, "failed");
         assert.equal(row?.last_run_error, "Run was interrupted by a server restart.");
         assert.equal(row?.run_count, 1);
       }
@@ -387,6 +512,473 @@ it.effect("a one-time run a restart interrupted after dispatch is not sent again
     assert.deepEqual(launches, []);
     assert.equal(row?.next_run_at, null);
   }),
+);
+
+// The harness leaves settings out; the service reads "Pause all tasks" and the archive from them.
+const withServerSettings = <A, E, R>(
+  layer: Layer.Layer<A, E, R>,
+  settings: Parameters<typeof ServerSettings.layerTest>[0] = {},
+) => layer.pipe(Layer.provideMerge(ServerSettings.layerTest(settings)));
+
+it.effect("holds every due task while scheduled tasks are paused, and runs them once resumed", () =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const now = "2026-09-09T12:00:00.000Z";
+    yield* insertRow(sql, { id: "due", next: now, status: "never", enabled: 1 }, now);
+    yield* TestClock.setTime(Date.parse(now) + 1_000);
+
+    const dispatched = yield* Ref.make(0);
+    const launched = yield* Deferred.make<void>();
+    const serviceWith = (paused: boolean) =>
+      withServerSettings(
+        makeScheduledTaskServiceLayer({
+          sql,
+          decorateLaunch: (real) => ({
+            ...real,
+            launch: () =>
+              Ref.update(dispatched, (n) => n + 1).pipe(
+                Effect.andThen(Deferred.succeed(launched, undefined)),
+                Effect.andThen(Effect.die(new Error("test launch failure"))),
+              ),
+          }),
+        }),
+        { scheduledTasksPaused: paused },
+      );
+
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(serviceWith(true));
+        // Two polls pass; a paused environment dispatches nothing in either.
+        yield* TestClock.adjust("6 seconds");
+        yield* TestClock.adjust("6 seconds");
+        assert.equal(yield* Ref.get(dispatched), 0);
+        const rows = yield* sql<{ run_count: number; last_run_status: string }>`
+          SELECT run_count, last_run_status FROM scheduled_tasks WHERE task_id = 'due'
+        `;
+        assert.equal(rows[0]?.run_count, 0);
+        assert.equal(rows[0]?.last_run_status, "never");
+      }),
+    );
+
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(serviceWith(false));
+        yield* TestClock.adjust("6 seconds");
+        yield* Deferred.await(launched);
+        assert.equal(yield* Ref.get(dispatched), 1);
+      }),
+    );
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+it.effect("runs a task that was switched on again by itself while all tasks are paused", () =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const now = "2026-09-09T12:00:00.000Z";
+    yield* insertRow(sql, { id: "stays-paused", next: now, status: "never", enabled: 1 }, now);
+    yield* insertRow(sql, { id: "resumed", next: now, status: "never", enabled: 1 }, now);
+    yield* TestClock.setTime(Date.parse(now) + 1_000);
+
+    const launched = yield* Deferred.make<void>();
+    const layer = withServerSettings(
+      makeScheduledTaskServiceLayer({
+        sql,
+        decorateLaunch: (real) => ({
+          ...real,
+          launch: () =>
+            Deferred.succeed(launched, undefined).pipe(
+              Effect.andThen(Effect.die(new Error("test launch failure"))),
+            ),
+        }),
+      }),
+      { scheduledTasksPaused: true },
+    );
+    yield* Effect.gen(function* () {
+      const service = yield* ScheduledTaskService.ScheduledTaskService;
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const runCounts = sql<{ task_id: string; run_count: number }>`
+        SELECT task_id, run_count FROM scheduled_tasks ORDER BY task_id
+      `.pipe(Effect.map((rows) => rows.map((row) => [row.task_id, row.run_count])));
+      yield* TestClock.adjust("6 seconds");
+      assert.deepEqual(yield* runCounts, [
+        ["resumed", 0],
+        ["stays-paused", 0],
+      ]);
+
+      // The task is enabled already; its switch reads off because of the pause.
+      // Switching it on is the user resuming this one task.
+      yield* service.setEnabled({ id: ScheduledTaskId.make("resumed"), enabled: true });
+      assert.deepEqual((yield* settings.getSettings).scheduledTasksPauseExemptIds, ["resumed"]);
+      yield* TestClock.adjust("6 seconds");
+      yield* Deferred.await(launched);
+      assert.deepEqual(yield* runCounts, [
+        ["resumed", 1],
+        ["stays-paused", 0],
+      ]);
+    }).pipe(Effect.provide(layer), Effect.scoped);
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+it.effect("keeps an archived task off and out of the scheduler until it is restored", () =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const now = "2026-09-09T12:00:00.000Z";
+    yield* insertRow(sql, { id: "first", next: now, status: "never", enabled: 1 }, now);
+    yield* insertRow(sql, { id: "second", next: now, status: "never", enabled: 1 }, now);
+    yield* insertRow(sql, { id: "third", next: null, status: "never", enabled: 0 }, now);
+    yield* TestClock.setTime(Date.parse(now) + 1_000);
+
+    const layer = withServerSettings(makeScheduledTaskServiceLayer({ sql }));
+    yield* Effect.gen(function* () {
+      const service = yield* ScheduledTaskService.ScheduledTaskService;
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const archivedIds = service
+        .list()
+        .pipe(
+          Effect.map(({ tasks }) =>
+            tasks.flatMap((task) => (task.archivedAt === undefined ? [] : [task.id as string])),
+          ),
+        );
+
+      // Archived together, as the bulk action can: neither write may lose the other.
+      yield* Effect.forEach(
+        ["first", "second", "third"],
+        (id) => service.setArchived({ id: ScheduledTaskId.make(id), archived: true }),
+        { concurrency: "unbounded", discard: true },
+      );
+      assert.deepEqual((yield* archivedIds).toSorted(), ["first", "second", "third"]);
+      const { tasks } = yield* service.list();
+      assert.isTrue(tasks.every((task) => !task.enabled && task.nextRunAt === null));
+
+      yield* TestClock.adjust("6 seconds");
+      const ran = yield* sql<{ run_count: number }>`SELECT run_count FROM scheduled_tasks`;
+      assert.isTrue(ran.every((row) => row.run_count === 0));
+
+      // Restoring brings it back off; only an explicit switch-on runs it.
+      yield* service.setArchived({ id: ScheduledTaskId.make("first"), archived: false });
+      assert.deepEqual((yield* archivedIds).toSorted(), ["second", "third"]);
+      assert.isFalse((yield* service.list()).tasks.find((task) => task.id === "first")?.enabled);
+
+      // A hidden task must not run, so switching one on takes it out of the archive.
+      yield* service.setEnabled({ id: ScheduledTaskId.make("second"), enabled: true });
+      assert.deepEqual(yield* archivedIds, ["third"]);
+
+      yield* service.delete({ id: ScheduledTaskId.make("third") });
+      assert.deepEqual((yield* settings.getSettings).scheduledTasksArchived, []);
+    }).pipe(Effect.provide(layer), Effect.scoped);
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+const providerRegistryWithWeeklyUse = (usedPercent: number | undefined) =>
+  Layer.effect(
+    ProviderRegistry.ProviderRegistry,
+    Effect.map(ProviderRegistry.ProviderRegistry, (empty) =>
+      ProviderRegistry.ProviderRegistry.of({
+        ...empty,
+        getProviders: Effect.succeed(
+          usedPercent === undefined
+            ? []
+            : ([
+                {
+                  instanceId: "codex",
+                  usageLimits: {
+                    windows: [{ id: "weekly", kind: "weekly", label: "Weekly", usedPercent }],
+                  },
+                },
+              ] as never),
+        ),
+      }),
+    ),
+  ).pipe(Layer.provide(ProviderRegistry.layerEmpty));
+
+// The idle poll reads the watched thread, the last reply and the account's
+// headroom before it sends. One harness, three ways a task ends instead.
+const idleHarness = (input: {
+  readonly schedule: Record<string, unknown>;
+  readonly lastReply: string;
+  readonly usedPercent?: number;
+}) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    const armed = "2026-09-09T11:00:00.000Z";
+    const now = "2026-09-09T12:00:00.000Z";
+    yield* insertRow(
+      sql,
+      {
+        id: "idle",
+        next: null,
+        status: "never",
+        enabled: 1,
+        scheduleJson: JSON.stringify({
+          type: "idle",
+          maxRuns: 3,
+          minPauseMs: 0,
+          ...input.schedule,
+        }),
+      },
+      armed,
+    );
+    yield* sql`UPDATE scheduled_tasks SET thread_id = 'thread:own' WHERE task_id = 'idle'`;
+    yield* TestClock.setTime(Date.parse(now));
+
+    const sent = yield* Ref.make(0);
+    const shellsRead = yield* Ref.make<ReadonlyArray<string>>([]);
+    const sentModel = yield* Ref.make<unknown>("unset");
+    const delivered = yield* Deferred.make<void>();
+    const layer = makeScheduledTaskServiceLayer({
+      sql,
+      decorateThreadManagement: (real) => ({
+        ...real,
+        getThreadShell: ((threadId: string) =>
+          Ref.update(shellsRead, (ids) => [...ids, threadId]).pipe(
+            Effect.as({
+              id: threadId,
+              activeRunId: null,
+              activityRunStatus: null,
+              pendingRuntimeRequest: null,
+              latestRunId: "run:1",
+              // Finished after the task was armed, so the thread counts as idle.
+              latestRunCompletedAt: DateTime.makeUnsafe("2026-09-09T11:30:00.000Z"),
+              modelSelection: { instanceId: "codex", model: "gpt-5" },
+            }),
+          )) as never,
+        getThreadRecords: (() =>
+          Effect.succeed({
+            messages: [{ role: "assistant", text: input.lastReply, runId: "run:1" }],
+          })) as never,
+        sendToThread: (sendInput) =>
+          Ref.update(sent, (n) => n + 1).pipe(
+            Effect.andThen(Ref.set(sentModel, sendInput.modelSelection ?? null)),
+            Effect.andThen(Deferred.succeed(delivered, undefined)),
+            Effect.andThen(Effect.die(new Error("test send failure"))),
+          ),
+      }),
+    }).pipe(Layer.provideMerge(providerRegistryWithWeeklyUse(input.usedPercent)));
+    const row = sql<{ enabled: number; last_run_error: string | null }>`
+      SELECT enabled, last_run_error FROM scheduled_tasks WHERE task_id = 'idle'
+    `.pipe(Effect.map((rows) => rows[0]!));
+    return { layer, sent, sentModel, shellsRead, delivered, row };
+  });
+
+it.effect(
+  "turns an idle task off instead of sending when the last reply holds its stop phrase",
+  () =>
+    Effect.gen(function* () {
+      const harness = yield* idleHarness({
+        schedule: { stopPhrase: "ALL DONE" },
+        lastReply: "Nothing is left. All done.",
+      });
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          yield* Layer.build(harness.layer);
+          yield* TestClock.adjust("6 seconds");
+          assert.equal(yield* Ref.get(harness.sent), 0);
+          assert.equal((yield* harness.row).enabled, 0);
+        }),
+      );
+    }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+it.effect("sends an idle task's prompt when the reply does not hold the stop phrase", () =>
+  Effect.gen(function* () {
+    const harness = yield* idleHarness({
+      schedule: { stopPhrase: "ALL DONE" },
+      lastReply: "Two items are still open.",
+    });
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(harness.layer);
+        yield* TestClock.adjust("6 seconds");
+        yield* Deferred.await(harness.delivered);
+        assert.equal(yield* Ref.get(harness.sent), 1);
+        // Sent without a model: the thread keeps the one it runs on.
+        assert.isNull(yield* Ref.get(harness.sentModel));
+      }),
+    );
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+it.effect("turns an idle task off at its usage budget and says why", () =>
+  Effect.gen(function* () {
+    const harness = yield* idleHarness({
+      schedule: { minRemainingPercent: 20 },
+      lastReply: "Carry on.",
+      usedPercent: 90,
+    });
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(harness.layer);
+        yield* TestClock.adjust("6 seconds");
+        const row = yield* harness.row;
+        assert.equal(yield* Ref.get(harness.sent), 0);
+        assert.equal(row.enabled, 0);
+        assert.include(row.last_run_error ?? "", "10% left");
+      }),
+    );
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+it.effect("judges idleness by the thread an idle task watches, not the one it posts to", () =>
+  Effect.gen(function* () {
+    const harness = yield* idleHarness({
+      schedule: { watchThreadId: "thread:watched" },
+      lastReply: "Finished.",
+    });
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(harness.layer);
+        yield* TestClock.adjust("6 seconds");
+        yield* Deferred.await(harness.delivered);
+        assert.include(yield* Ref.get(harness.shellsRead), "thread:watched");
+        assert.notInclude(yield* Ref.get(harness.shellsRead), "thread:own");
+      }),
+    );
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+it.effect("turns an idle task off at the stop phrase without waiting out its pause", () =>
+  Effect.gen(function* () {
+    const harness = yield* idleHarness({
+      // The thread finished half an hour ago; the pause would run for hours yet.
+      schedule: { stopPhrase: "ALL DONE", minPauseMs: 6 * 60 * 60_000 },
+      lastReply: "All done.",
+    });
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(harness.layer);
+        yield* TestClock.adjust("6 seconds");
+        assert.equal(yield* Ref.get(harness.sent), 0);
+        assert.equal((yield* harness.row).enabled, 0);
+      }),
+    );
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+// A portfolio task has no thread of its own: each poll it picks among all open
+// threads. Three threads: one holding the stop phrase, one to go on, one at work.
+const portfolioHarness = (input: {
+  readonly schedule: Record<string, unknown>;
+  readonly otherProjectThreadIds?: ReadonlyArray<string>;
+}) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* insertRow(
+      sql,
+      {
+        id: "portfolio",
+        next: null,
+        status: "never",
+        enabled: 1,
+        scheduleJson: JSON.stringify({
+          type: "idle",
+          maxRuns: 5,
+          minPauseMs: 0,
+          allOpenThreads: true,
+          maxParallel: 3,
+          stopPhrase: "ALL DONE",
+          ...input.schedule,
+        }),
+      },
+      "2026-09-09T11:00:00.000Z",
+    );
+    yield* TestClock.setTime(Date.parse("2026-09-09T12:00:00.000Z"));
+
+    const shellThread = (id: string, finishedAt: string, overrides: object = {}) => ({
+      id,
+      projectId: input.otherProjectThreadIds?.includes(id) ? "project:other" : "project:test",
+      archivedAt: null,
+      settledAt: null,
+      settledOverride: null,
+      lineage: { relationshipToParent: null },
+      activeRunId: null,
+      activityRunStatus: null,
+      pendingRuntimeRequest: null,
+      status: "completed",
+      snoozedUntil: null,
+      latestRunId: `run:${id}`,
+      latestRunCompletedAt: DateTime.makeUnsafe(finishedAt),
+      modelSelection: { instanceId: "codex", model: "gpt-5" },
+      ...overrides,
+    });
+    const sent = yield* Ref.make<ReadonlyArray<{ threadId: string; model: unknown }>>([]);
+    const layer = makeScheduledTaskServiceLayer({
+      sql,
+      decorateThreadManagement: (real) => ({
+        ...real,
+        getShellSnapshot: (() =>
+          Effect.succeed({
+            threads: [
+              shellThread("thread:stop", "2026-09-09T11:50:00.000Z"),
+              shellThread("thread:go", "2026-09-09T11:40:00.000Z"),
+              shellThread("thread:busy", "2026-09-09T11:30:00.000Z", {
+                activeRunId: "run:busy:2",
+              }),
+            ],
+          })) as never,
+        getThreadRecords: ((threadId: string) =>
+          Effect.succeed({
+            messages: [
+              {
+                role: "assistant",
+                text: threadId === "thread:stop" ? "All done." : "Two items are open.",
+              },
+            ],
+          })) as never,
+        sendToThread: ((sendInput: { threadId: string; modelSelection?: unknown }) =>
+          Ref.update(sent, (all) => [
+            ...all,
+            { threadId: sendInput.threadId, model: sendInput.modelSelection ?? null },
+          ]).pipe(Effect.as({}))) as never,
+      }),
+    }).pipe(Layer.provideMerge(providerRegistryWithWeeklyUse(undefined)));
+    const row = sql<{ schedule_json: string; enabled: number }>`
+      SELECT schedule_json, enabled FROM scheduled_tasks WHERE task_id = 'portfolio'
+    `.pipe(Effect.map((rows) => rows[0]!));
+    return { layer, sent, row };
+  });
+
+it.effect("a portfolio task sends to standing open threads only, once per finished run", () =>
+  Effect.gen(function* () {
+    const harness = yield* portfolioHarness({ schedule: {} });
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(harness.layer);
+        // Several polls: the second and later ones must not send again.
+        yield* TestClock.adjust("30 seconds");
+        // Sent without a model: the thread keeps the one it runs on.
+        assert.deepEqual(yield* Ref.get(harness.sent), [{ threadId: "thread:go", model: null }]);
+        const row = yield* harness.row;
+        const stored = JSON.parse(row.schedule_json);
+        assert.equal(stored.runsUsed, 1);
+        assert.deepEqual(stored.nudged, {
+          "thread:stop": "run:thread:stop",
+          "thread:go": "run:thread:go",
+        });
+        assert.equal(row.enabled, 1);
+      }),
+    );
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+);
+
+it.effect("a portfolio task limited to its project leaves other projects' threads alone", () =>
+  Effect.gen(function* () {
+    const harness = yield* portfolioHarness({
+      schedule: { projectOnly: true },
+      otherProjectThreadIds: ["thread:go"],
+    });
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        yield* Layer.build(harness.layer);
+        yield* TestClock.adjust("30 seconds");
+        assert.deepEqual(yield* Ref.get(harness.sent), []);
+        const row = yield* harness.row;
+        assert.deepEqual(JSON.parse(row.schedule_json).nudged, {
+          "thread:stop": "run:thread:stop",
+        });
+        assert.equal(row.enabled, 1);
+      }),
+    );
+  }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
 );
 
 it.effect("an interval run a restart interrupted before dispatch still sends its prompt", () =>

@@ -3,7 +3,9 @@ import * as NodeCrypto from "node:crypto";
 
 import { assert, it } from "@effect/vitest";
 import {
+  EventId,
   type ManagedPolicyDocument,
+  ProjectId,
   ScheduledTaskUpsertInput,
   SecretRequestError,
   ThreadId,
@@ -11,18 +13,26 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import * as Tracer from "effect/Tracer";
 
+import * as EventSink from "../orchestration-v2/EventSink.ts";
 import type * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
+import type * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
+import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import { makeThread } from "../../testkit/PersistenceFixtures.ts";
 import {
   makeScheduledTaskServiceLayer,
   makeStubLaunchResult,
 } from "../../testkit/ScheduledTaskHarness.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
 
 const decodeUpsertInput = Schema.decodeUnknownEffect(ScheduledTaskUpsertInput);
@@ -88,6 +98,8 @@ const withService = <A, E>(
     readonly launches: Queue.Queue<LaunchInput>;
     readonly sql: SqlClient.SqlClient;
     readonly secretsByRef: Map<string, string>;
+    /** The settings service, when `options.settings` provided one. */
+    readonly settings: Option.Option<ServerSettings.ServerSettingsService["Service"]>;
   }) => Effect.Effect<A, E, never>,
   options: {
     readonly failLaunches?: { remaining: number };
@@ -95,6 +107,8 @@ const withService = <A, E>(
     readonly sql?: SqlClient.SqlClient;
     readonly workers?: Map<string, Effect.Effect<void>>;
     readonly policy?: ManagedPolicyDocument;
+    /** Server settings the service reads, such as "Pause all tasks"; none by default. */
+    readonly settings?: Parameters<typeof ServerSettings.layerTest>[0];
   } = {},
 ) =>
   Effect.gen(function* () {
@@ -150,9 +164,18 @@ const withService = <A, E>(
 
     return yield* Effect.gen(function* () {
       const service = yield* ScheduledTaskService.ScheduledTaskService;
+      const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
       const sql = yield* SqlClient.SqlClient;
-      return yield* body({ service, launches, sql, secretsByRef });
-    }).pipe(Effect.provide(Layer.fresh(serviceLayer)));
+      return yield* body({ service, launches, sql, secretsByRef, settings });
+    }).pipe(
+      Effect.provide(
+        Layer.fresh(
+          options.settings === undefined
+            ? serviceLayer
+            : serviceLayer.pipe(Layer.provideMerge(ServerSettings.layerTest(options.settings))),
+        ),
+      ),
+    );
   });
 
 it.effect("dispatches exactly the rendered prompt and logs the delivery", () =>
@@ -195,6 +218,102 @@ it.effect("dispatches exactly the rendered prompt and logs the delivery", () =>
       assert.notEqual(next, frame);
     }),
   ),
+);
+
+it.effect.each(["pending", "running"] as const)(
+  "holds a bound webhook while its restart continuation is %s",
+  (continuationStatus) =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const sends =
+        yield* Queue.unbounded<
+          Parameters<ThreadManagementService.ThreadManagementService["Service"]["sendToThread"]>[0]
+        >();
+      const gate = yield* Deferred.make<void>();
+      const threadId = ThreadId.make("thread:restart");
+      const layer = makeScheduledTaskServiceLayer({
+        sql,
+        decorateThreadManagement: (real) => ({
+          ...real,
+          sendToThread: (input) =>
+            Queue.offer(sends, input).pipe(
+              Effect.andThen(Deferred.await(gate)),
+              Effect.as({} as never),
+            ),
+        }),
+      });
+      yield* Effect.gen(function* () {
+        const eventSink = yield* EventSink.EventSinkV2;
+        const seededAt = yield* DateTime.now;
+        yield* eventSink.write({
+          events: [
+            {
+              id: EventId.make("seed:thread:restart"),
+              type: "thread.created",
+              threadId,
+              occurredAt: seededAt,
+              payload: makeThread(threadId, seededAt, {
+                projectId: ProjectId.make("project-webhook"),
+              }),
+            },
+          ],
+        });
+        const service = yield* ScheduledTaskService.ScheduledTaskService;
+        const { task } = yield* service.upsert(
+          yield* webhookTaskInput({
+            threadId,
+            prompt: "Handle {{body.action}}: {{body}}.",
+          }),
+        );
+        yield* sql`INSERT INTO orchestration_v2_effect_outbox (
+          effect_id, command_id, thread_id, effect_type, payload_json, status,
+          available_at, created_at, updated_at
+        ) VALUES (
+          'effect:restart-continuation:cut', 'command:restart', 'thread:restart',
+          'provider-runtime.continue', '{"type":"provider-runtime.continue","sourceRunId":"cut"}',
+          ${continuationStatus}, ${task.createdAt}, ${task.createdAt}, ${task.createdAt}
+        )`;
+        const subscribed = yield* Deferred.make<void>();
+        const completed = yield* service.subscribeList().pipe(
+          Stream.tap(() => Deferred.succeed(subscribed, undefined)),
+          Stream.filter((list) => list.tasks.some((task) => task.lastRunStatus === "succeeded")),
+          Stream.runHead,
+          Effect.forkScoped,
+        );
+        yield* Deferred.await(subscribed);
+        const bodyText = JSON.stringify({ action: "opened", number: 7 });
+        const request = requestFor(task, {
+          relayDeliveryId: "held-after-restart",
+          body: new TextEncoder().encode(bodyText),
+          bodyText,
+        });
+        const accepted = yield* service.triggerWebhook(request);
+        assert.equal(accepted._tag, "accepted");
+        yield* TestClock.adjust("1 second");
+        assert.equal(yield* Queue.size(sends), 0);
+        assert.equal((yield* service.list()).tasks[0]?.runCount, 0);
+
+        // An edit while the delivery waits must not change the prompt it was accepted with.
+        yield* service.upsert(yield* webhookTaskInput({ threadId, prompt: "Changed {{body}}" }));
+        yield* sql`UPDATE orchestration_v2_effect_outbox SET status = 'succeeded'`;
+        yield* TestClock.adjust("5 seconds");
+        const sent = yield* Queue.take(sends);
+        assert.equal(sent.threadId, "thread:restart");
+        assert.equal(sent.mode, "queue");
+        assert.equal(sent.scheduledTaskId, task.id);
+        const frame = /<(webhook-data-[0-9a-f]{12})>/.exec(sent.text)?.[1];
+        assert.isDefined(frame);
+        const unframed = sent.text.replaceAll(`<${frame}>`, "").replaceAll(`</${frame}>`, "");
+        assert.equal(unframed.split("\n\n")[0], "Handle opened: " + bodyText + ".");
+        yield* Deferred.succeed(gate, undefined);
+        yield* Fiber.join(completed);
+        assert.equal((yield* service.list()).tasks[0]?.runCount, 1);
+        assert.equal((yield* service.list()).tasks[0]?.lastRunStatus, "succeeded");
+        const duplicate = yield* service.triggerWebhook(request);
+        assert.equal(duplicate._tag === "accepted" && duplicate.outcome, "duplicate");
+        assert.equal(yield* Queue.size(sends), 0);
+      }).pipe(Effect.provide(layer), Effect.scoped);
+    }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
 );
 
 it("builds the relay hook URL from the managed tunnel's key, never the environment id", () => {
@@ -298,6 +417,26 @@ it.effect("checks the configured signature and keeps the secret write-only", () 
       ]);
     }),
   ),
+);
+
+it.effect(
+  "does not run deliveries to a task Pause all tasks holds, but runs one switched back on",
+  () =>
+    withService(
+      ({ service, launches, settings }) =>
+        Effect.gen(function* () {
+          const { task } = yield* service.upsert(yield* webhookTaskInput());
+          assert.equal((yield* service.triggerWebhook(requestFor(task)))._tag, "disabled");
+          assert.equal(yield* Queue.size(launches), 0);
+
+          yield* Option.getOrThrow(settings).updateSettings({
+            scheduledTasksPauseExemptIds: [task.id],
+          });
+          assert.equal((yield* service.triggerWebhook(requestFor(task)))._tag, "accepted");
+          yield* Queue.take(launches);
+        }),
+      { settings: { scheduledTasksPaused: true } },
+    ),
 );
 
 it.effect("a policy without webhook tasks keeps existing ones but refuses saves and requests", () =>

@@ -309,6 +309,61 @@ it.effect("t3_mcp_server_update with projectId switches the environment's server
   );
 });
 
+const updatePreferences = (patch: Readonly<Record<string, boolean>>) =>
+  Effect.flatMap(EnvironmentToolkit, (toolkit) =>
+    toolkit
+      .handle("t3_environment_preferences_update", patch)
+      .pipe(Stream.unwrap, Stream.runCollect),
+  ).pipe(Effect.map((results) => results.at(-1)!));
+
+it.effect("names the pauses a patch would lift, and nothing when it sets one or leaves them", () =>
+  Effect.gen(function* () {
+    const one = yield* updatePreferences({ scheduledTasksPaused: false });
+    expect(one.isFailure).toBe(true);
+    expect(one.result).toMatchObject({
+      code: "capability_denied",
+      message: expect.stringContaining("(scheduledTasksPaused)."),
+    });
+    const both = yield* updatePreferences({
+      scheduledTasksPaused: false,
+      threadQueuesPaused: false,
+    });
+    expect(both.result).toMatchObject({
+      message: expect.stringContaining("(scheduledTasksPaused, threadQueuesPaused)."),
+    });
+    // Setting a pause again or leaving the fields out is fine.
+    expect((yield* updatePreferences({ scheduledTasksPaused: true })).isFailure).toBe(false);
+    expect((yield* updatePreferences({})).isFailure).toBe(false);
+  }).pipe(
+    Effect.provide(
+      layerEnvironment({ settings: { scheduledTasksPaused: true, threadQueuesPaused: true } }),
+    ),
+  ),
+);
+
+it.effect("lets a thread set a pause and refuses to let it lift one", () =>
+  Effect.gen(function* () {
+    const settings = yield* Settings.ServerSettingsService;
+    // "Off" where nothing is paused lifts nothing.
+    expect((yield* updatePreferences({ scheduledTasksPaused: false })).isFailure).toBe(false);
+    expect(
+      (yield* updatePreferences({ scheduledTasksPaused: true, threadQueuesPaused: true }))
+        .isFailure,
+    ).toBe(false);
+    for (const lift of [{ scheduledTasksPaused: false }, { threadQueuesPaused: false }]) {
+      expect((yield* updatePreferences(lift)).isFailure).toBe(true);
+    }
+    // Another preference still goes through while the pauses stay on.
+    expect((yield* updatePreferences({ newWorktreesStartFromOrigin: true })).isFailure).toBe(false);
+    const after = yield* settings.getSettings;
+    expect(after).toMatchObject({
+      scheduledTasksPaused: true,
+      threadQueuesPaused: true,
+      newWorktreesStartFromOrigin: true,
+    });
+  }).pipe(Effect.provide(layerEnvironment())),
+);
+
 it("preferences cuts writing-style instructions at a whole grapheme", () => {
   const view = (customInstructions: string) =>
     EnvironmentHandlers.preferences({

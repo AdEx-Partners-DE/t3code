@@ -2,7 +2,9 @@ import { SourceControlProviderKind, type VcsError, VcsProcessSpawnError } from "
 import { assert, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { providerAuth } from "@t3tools/source-control-core/server/discovery";
@@ -69,25 +71,28 @@ const defaultDiscoveries = [
 
 const onPath = (command: string) => `/usr/local/bin/${command}`;
 
-const layerDiscovery = Layer.effect(
-  SourceControlProviderRegistry.SourceControlProviderRegistry,
-  SourceControlProviderRegistry.makeWithProviders(
-    defaultDiscoveries.map((discovery) => ({
-      kind: discovery.kind,
-      provider: fakeSourceControlProvider(discovery.kind),
-      discovery,
-    })),
-  ),
-).pipe(
-  Layer.provideMerge(TestSourceControlHost.layer({ process: { run } })),
-  Layer.provideMerge(ServerSettings.ServerSettingsService.layerTest()),
-  Layer.provideMerge(VcsDriverRegistry.layer),
-  Layer.provideMerge(Layer.succeed(VcsProcess.VcsProcess, VcsProcess.VcsProcess.of({ run }))),
-  Layer.provideMerge(
-    ServerConfig.layerTest(process.cwd(), { prefix: "t3-source-control-discovery-" }),
-  ),
-  Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-);
+const layerDiscovery = (runProcess = run) =>
+  Layer.effect(
+    SourceControlProviderRegistry.SourceControlProviderRegistry,
+    SourceControlProviderRegistry.makeWithProviders(
+      defaultDiscoveries.map((discovery) => ({
+        kind: discovery.kind,
+        provider: fakeSourceControlProvider(discovery.kind),
+        discovery,
+      })),
+    ),
+  ).pipe(
+    Layer.provideMerge(TestSourceControlHost.layer({ process: { run: runProcess } })),
+    Layer.provideMerge(ServerSettings.ServerSettingsService.layerTest()),
+    Layer.provideMerge(VcsDriverRegistry.layer),
+    Layer.provideMerge(
+      Layer.succeed(VcsProcess.VcsProcess, VcsProcess.VcsProcess.of({ run: runProcess })),
+    ),
+    Layer.provideMerge(
+      ServerConfig.layerTest(process.cwd(), { prefix: "t3-source-control-discovery-" }),
+    ),
+    Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  );
 
 it.effect("reports every hosting integration in registry order with its sign-in", () =>
   Effect.gen(function* () {
@@ -134,7 +139,62 @@ it.effect("reports every hosting integration in registry order with its sign-in"
       ],
     );
   }).pipe(
-    Effect.provide(SourceControlDiscovery.layer.pipe(Layer.provide(layerDiscovery))),
+    Effect.provide(SourceControlDiscovery.layer.pipe(Layer.provide(layerDiscovery()))),
     Effect.provideService(SpawnExecutableResolution, onPath),
   ),
+);
+
+/** Counts `git --version` spawns; `gate` holds a scan in flight at that probe. */
+const makeCountingRun = (gate?: {
+  readonly started: Deferred.Deferred<void>;
+  readonly release: Deferred.Deferred<void>;
+}) => {
+  let gitSpawns = 0;
+  const countingRun: typeof run = (input) =>
+    input.command !== "git"
+      ? run(input)
+      : Effect.suspend(() => {
+          // Counts when the spawn runs, as a real process start would, not when it is built.
+          gitSpawns += 1;
+          return gate === undefined
+            ? run(input)
+            : Deferred.succeed(gate.started, undefined).pipe(
+                Effect.andThen(Deferred.await(gate.release)),
+                Effect.andThen(run(input)),
+              );
+        });
+  return {
+    layer: SourceControlDiscovery.layer.pipe(Layer.provide(layerDiscovery(countingRun))),
+    gitSpawns: () => gitSpawns,
+  };
+};
+
+it.effect("keeps a scan for repeated discovers and scans again on rescan", () => {
+  const test = makeCountingRun();
+  return Effect.gen(function* () {
+    const discovery = yield* SourceControlDiscovery.SourceControlDiscovery;
+    yield* discovery.discover;
+    yield* discovery.discover;
+    assert.strictEqual(test.gitSpawns(), 1);
+    yield* discovery.rescan;
+    assert.strictEqual(test.gitSpawns(), 2);
+    yield* discovery.discover;
+    assert.strictEqual(test.gitSpawns(), 2);
+  }).pipe(Effect.provide(test.layer), Effect.provideService(SpawnExecutableResolution, onPath));
+});
+
+it.effect("keeps the scan when the client that started it leaves before it ends", () =>
+  Effect.gen(function* () {
+    const gate = { started: yield* Deferred.make<void>(), release: yield* Deferred.make<void>() };
+    const test = makeCountingRun(gate);
+    yield* Effect.gen(function* () {
+      const discovery = yield* SourceControlDiscovery.SourceControlDiscovery;
+      const leaving = yield* Effect.forkChild(discovery.discover);
+      yield* Deferred.await(gate.started);
+      yield* Fiber.interrupt(leaving);
+      yield* Deferred.succeed(gate.release, undefined);
+      yield* discovery.discover;
+      assert.strictEqual(test.gitSpawns(), 1);
+    }).pipe(Effect.provide(test.layer), Effect.provideService(SpawnExecutableResolution, onPath));
+  }),
 );

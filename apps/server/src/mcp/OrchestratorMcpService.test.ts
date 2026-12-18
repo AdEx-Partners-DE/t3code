@@ -55,6 +55,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
@@ -2293,6 +2294,63 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
       }),
   );
 
+  it.effect("reports each account's quota windows, and none for an account that cannot", () =>
+    Effect.gen(function* () {
+      const weekly = {
+        id: "seven_day",
+        kind: "weekly",
+        label: "Weekly",
+        usedPercent: 62,
+        resetsAt: "2026-10-18T09:00:00.000Z",
+      } as const;
+      const claudeInstanceId = ProviderInstanceId.make("claudeAgent");
+      yield* Effect.gen(function* () {
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        const { providers } = yield* service.capabilities(scope);
+        const byId = new Map(providers.map((provider) => [provider.providerInstanceId, provider]));
+        assert.deepEqual(byId.get(codexInstanceId)?.usageLimits, {
+          checkedAt: "2026-10-14T09:00:00.000Z",
+          windows: [weekly],
+        });
+        assert.isDefined(byId.get(claudeInstanceId));
+        assert.isUndefined(byId.get(claudeInstanceId)?.usageLimits);
+      }).pipe(
+        Effect.provide(
+          layerOrchestratorMcp({
+            providers: [
+              {
+                ...providerSnapshot({
+                  instanceId: codexInstanceId,
+                  driver: ProviderDriverKind.make("codex"),
+                  model: "gpt-5.4",
+                }),
+                usageLimits: { checkedAt: "2026-10-14T09:00:00.000Z", windows: [weekly] },
+              },
+              {
+                ...providerSnapshot({
+                  instanceId: claudeInstanceId,
+                  driver: ProviderDriverKind.make("claudeAgent"),
+                  model: "claude-opus-5-5",
+                }),
+                usageLimits: {
+                  checkedAt: "2026-10-14T09:00:00.000Z",
+                  windows: [],
+                  unavailable: { reason: "unsupported" },
+                },
+              },
+            ],
+            adapterInstanceIds: [codexInstanceId, claudeInstanceId],
+            wrapThreads: (real) =>
+              ThreadManagementService.ThreadManagementService.of({
+                ...real,
+                getThreadRecords: () => Effect.succeed(parentProjection([])),
+              }),
+          }),
+        ),
+      );
+    }),
+  );
+
   describe("listed models", () => {
     const opencodeInstanceId = ProviderInstanceId.make("opencode");
     const model = (slug: string, extra: Partial<ServerProvider["models"][number]> = {}) => ({
@@ -3874,6 +3932,36 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
       }),
     );
 
+    it.effect("says until when a server update holds every task back", () =>
+      Effect.gen(function* () {
+        // Its own state directory, so the marker below cannot reach other tests.
+        const config = yield* ServerConfig.ServerConfig.pipe(
+          Effect.provide(ServerConfig.layerTest(process.cwd(), { prefix: "mcp-update-hold-" })),
+        );
+        const list = OrchestratorMcpService.OrchestratorMcpService.pipe(
+          Effect.flatMap((mcp) => mcp.listScheduledTasks(supervisedClient, { projectId })),
+          Effect.provide(
+            service([task({})], null).pipe(
+              Layer.provide(Layer.succeed(ServerConfig.ServerConfig, config)),
+            ),
+          ),
+        );
+        assert.isUndefined((yield* list).heldForUpdateUntil);
+
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        yield* fileSystem.makeDirectory(config.stateDir, { recursive: true });
+        // Earlier tests in this layer move the shared test clock, so the marker starts from it.
+        const at = yield* DateTime.now;
+        const until = DateTime.formatIso(DateTime.add(at, { minutes: 10 }));
+        yield* fileSystem.writeFileString(
+          path.join(config.stateDir, "update-pending.json"),
+          JSON.stringify({ at: DateTime.formatIso(at), until }),
+        );
+        assert.equal((yield* list).heldForUpdateUntil, until);
+      }).pipe(Effect.provide(NodeServices.layer)),
+    );
+
     it.effect("checks a bound task against its thread's current modes", () =>
       Effect.gen(function* () {
         const upserted = yield* Ref.make(0);
@@ -4175,6 +4263,114 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
         assert.deepEqual(yield* Ref.get(saved), [
           { type: "worktree", baseRef, startFromOrigin: true },
         ]);
+      }),
+    );
+  });
+
+  describe("scheduled tasks that start a fresh thread per run", () => {
+    const projectId = ProjectId.make("project:fresh-runs");
+    const client: McpInvocationScope = {
+      environmentId: EnvironmentId.make("environment:fresh-runs"),
+      requestNamespace: "client:fresh-runs",
+      thread: undefined,
+      client: { sessionId: "fresh-runs", label: "Claude Code", access: "full-access" },
+      capabilities: new Set(["orchestration"]),
+      issuedAt: 1,
+    };
+    const worktree = { type: "worktree", baseRef: "main", startFromOrigin: true } as const;
+    const savedTask = (workspaceStrategy: ScheduledTask["workspaceStrategy"]): ScheduledTask => ({
+      id: ScheduledTaskId.make("scheduled-task:fresh-runs"),
+      title: "Weekly review",
+      prompt: "Review the week.",
+      enabled: true,
+      schedule: { type: "interval", everyMs: 604_800_000 },
+      projectId,
+      threadId: null,
+      sendMode: "queue",
+      workspaceStrategy,
+      modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5" },
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      createdBy: "agent",
+      creationSource: "mcp",
+      createdAt: "2026-10-12T00:00:00.000Z",
+      updatedAt: "2026-10-12T00:00:00.000Z",
+      nextRunAt: null,
+      lastRunAt: null,
+      lastRunStatus: "never",
+      lastRunError: null,
+      runCount: 0,
+    });
+    // The project folder is not a Git repository.
+    const service = (
+      existing: ScheduledTask,
+      saved: Ref.Ref<ReadonlyArray<ScheduledTask["workspaceStrategy"]>>,
+      archivedTo: Ref.Ref<boolean | null>,
+    ) =>
+      layerOrchestratorMcp({
+        wrapGitWorkflow: (real) =>
+          GitWorkflowService.GitWorkflowService.of({
+            ...real,
+            repositoryRoot: () => Effect.succeed(null),
+          }),
+        wrapProjects: (real) =>
+          ProjectService.ProjectService.of({
+            ...real,
+            getById: (id) => Effect.succeedSome(makeProject({ id, workspaceRoot: "/work/plain" })),
+          }),
+        wrapScheduledTasks: (real) =>
+          ScheduledTaskService.ScheduledTaskService.of({
+            ...real,
+            list: () => Effect.succeed({ tasks: [existing] }),
+            upsert: (input) =>
+              Ref.update(saved, (strategies) => [...strategies, input.workspaceStrategy]).pipe(
+                Effect.as({ task: savedTask(input.workspaceStrategy) }),
+              ),
+            setArchived: ({ archived }) =>
+              Ref.set(archivedTo, archived).pipe(
+                Effect.as({
+                  task: {
+                    ...savedTask({ type: "root" }),
+                    enabled: false,
+                    archivedAt: "2026-11-01T00:00:00.000Z",
+                  },
+                }),
+              ),
+          }),
+      });
+
+    it.effect("archives an existing task after saving it", () =>
+      Effect.gen(function* () {
+        const existing = savedTask({ type: "root" });
+        const saved = yield* Ref.make<ReadonlyArray<ScheduledTask["workspaceStrategy"]>>([]);
+        const archivedTo = yield* Ref.make<boolean | null>(null);
+        const task = yield* OrchestratorMcpService.OrchestratorMcpService.pipe(
+          Effect.flatMap((mcp) =>
+            mcp.updateScheduledTask(client, { scheduledTaskId: existing.id, archived: true }),
+          ),
+          Effect.provide(service(existing, saved, archivedTo)),
+        );
+        assert.isFalse(task.enabled);
+        assert.isDefined(task.archivedAt);
+        assert.deepEqual(yield* Ref.get(saved), [{ type: "root" }]);
+        assert.equal(yield* Ref.get(archivedTo), true);
+      }),
+    );
+
+    it.effect("unbinding again moves a task saved with a worktree into a non-Git folder", () =>
+      Effect.gen(function* () {
+        const existing = savedTask(worktree);
+        const saved = yield* Ref.make<ReadonlyArray<ScheduledTask["workspaceStrategy"]>>([]);
+        yield* OrchestratorMcpService.OrchestratorMcpService.pipe(
+          Effect.flatMap((mcp) =>
+            mcp.updateScheduledTask(client, {
+              scheduledTaskId: existing.id,
+              bindToCurrentThread: false,
+            }),
+          ),
+          Effect.provide(service(existing, saved, yield* Ref.make<boolean | null>(null))),
+        );
+        assert.deepEqual(yield* Ref.get(saved), [{ type: "root" }]);
       }),
     );
   });

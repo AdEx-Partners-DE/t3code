@@ -12,6 +12,7 @@ import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -39,6 +40,7 @@ import * as EffectOutbox from "./EffectOutbox.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ThreadLaunch from "./ThreadLaunchService.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
+import * as WorkAdmission from "./WorkAdmission.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 
@@ -141,7 +143,10 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
       ),
     ),
   ).pipe(Layer.provideMerge(base));
-  const layerLaunch = Layer.fresh(ThreadLaunch.layer).pipe(Layer.provideMerge(overrides));
+  // Exposes the launch service's own admission, which a deployment drain shares in production.
+  const layerLaunch = Layer.fresh(
+    ThreadLaunch.layer.pipe(Layer.provideMerge(WorkAdmission.layer)),
+  ).pipe(Layer.provideMerge(overrides));
   return {
     setupCalls,
     layer: Layer.merge(layerLaunch, EffectOutbox.layer.pipe(Layer.provide(overrides))),
@@ -649,6 +654,82 @@ it.live(
         }).pipe(Effect.provide(fixture.layer));
       }),
     ),
+);
+
+it.live("stops the background branch rename when tracked setup is cancelled", () =>
+  withGitRepo("launch-cancel-rename-", ({ repo }) =>
+    Effect.gen(function* () {
+      const entered = yield* Deferred.make<void>();
+      const naming = yield* Deferred.make<void>();
+      const renameStopped = yield* Deferred.make<void>();
+      const fixture = makeLaunchFixture({
+        workspaceRoot: repo,
+        runSetup: () => Deferred.succeed(entered, undefined).pipe(Effect.andThen(Effect.never)),
+        generateBranchName: () =>
+          Deferred.succeed(naming, undefined).pipe(
+            Effect.andThen(Effect.never),
+            Effect.onInterrupt(() => Deferred.succeed(renameStopped, undefined)),
+          ),
+      });
+      yield* Effect.gen(function* () {
+        const launches = yield* ThreadLaunch.ThreadLaunchService;
+        const tracker = yield* WorktreeSetupTracker.WorktreeSetupTracker;
+        const launched = yield* launches.launch(
+          launchInput({
+            command: "launch:cancel-rename",
+            thread: "thread:cancel-rename",
+            message: "Start",
+            workspace: { type: "worktree", baseRef: "main" },
+          }),
+        );
+        yield* Deferred.await(entered);
+        yield* Deferred.await(naming);
+        assert.isTrue(yield* tracker.cancel(launched.threadId));
+        // A rename left running would record the removed worktree on the thread again.
+        assert.isTrue(yield* Deferred.isDone(renameStopped));
+      }).pipe(Effect.provide(fixture.layer));
+    }),
+  ),
+);
+
+it.live("drain counts detached workspace setup even when the thread has no run", () =>
+  withGitRepo("launch-drain-setup-", ({ repo }) =>
+    Effect.gen(function* () {
+      const entered = yield* Deferred.make<void>();
+      const finish = yield* Deferred.make<void>();
+      const fixture = makeLaunchFixture({
+        workspaceRoot: repo,
+        runSetup: () =>
+          Deferred.succeed(entered, undefined).pipe(
+            Effect.andThen(Deferred.await(finish)),
+            Effect.as({ status: "no-script" as const }),
+          ),
+      });
+      yield* Effect.gen(function* () {
+        const launches = yield* ThreadLaunch.ThreadLaunchService;
+        const admission = yield* WorkAdmission.WorkAdmission;
+        const launched = yield* launches.launch(
+          launchInput({
+            command: "drain-setup",
+            thread: "drain-setup",
+            workspace: { type: "worktree", baseRef: "main" },
+          }),
+        );
+        assert.isEmpty(launched.projection.runs);
+        yield* Deferred.await(entered);
+        const acquiring = yield* admission
+          .acquire("bb379c6e-bede-41f2-8dd3-7977b0a41385", Effect.void)
+          .pipe(Effect.forkChild({ startImmediately: true }));
+        assert.equal((yield* admission.status).state, "acquiring");
+        const refused = yield* Effect.flip(
+          launches.launch(launchInput({ command: "late", thread: "late" })),
+        );
+        assert.equal(refused._tag, "ThreadLaunchError");
+        yield* Deferred.succeed(finish, undefined);
+        assert.equal((yield* Fiber.join(acquiring)).state, "held");
+      }).pipe(Effect.provide(fixture.layer));
+    }),
+  ),
 );
 
 it.live("refuses a new worktree whose explicit branch already exists", () =>
