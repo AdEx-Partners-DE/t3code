@@ -294,7 +294,7 @@ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrom
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
-import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -4018,9 +4018,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     onOpenAddProject={openAddProjectCommandPalette}
                   />
                   <Menu>
-                    <MenuTrigger
-                      render={<Button size="icon-sm" variant="ghost" aria-label={gt`Sort inbox`} />}
-                    >
+                    <MenuTrigger render={<SidebarHeaderIconButton label={gt`Sort inbox`} />}>
                       <ArrowUpDownIcon className="size-4" />
                     </MenuTrigger>
                     <MenuPopup>
