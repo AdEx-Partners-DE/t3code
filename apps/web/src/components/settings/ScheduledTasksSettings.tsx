@@ -48,6 +48,7 @@ import {
   removeWebhookFilterDraft,
   WEBHOOK_FILTER_OPS,
   type WebhookFilterDraft,
+  cannotInheritWebhookSettings,
 } from "@t3tools/client-runtime/scheduled-task-webhook";
 import { deriveCockpitAlerts, formatWait } from "@t3tools/client-runtime/state/cockpit-alerts";
 import {
@@ -2275,7 +2276,11 @@ function ScheduledTaskEditorForm({
       reportFailure(gt`Invalid filter`, parsedFilters.error);
       return;
     }
-    const schedule = scheduleFromDraft(draft, messages);
+    const schedule = scheduleFromDraft(
+      draft,
+      messages,
+      cannotInheritWebhookSettings(task?.schedule.type, liveTask?.schedule.type),
+    );
     if (schedule === null) {
       if (draft.scheduleMode === "idle") {
         reportFailure(

@@ -1,4 +1,5 @@
 import type { RunContextUsage } from "../../lib/contextWindow";
+import type { ProviderMentionSkill } from "@t3tools/client-runtime/providerSkills";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
@@ -15,7 +16,6 @@ import {
   type RunAttemptId,
   type ScopedThreadRef,
   type ServerProvider,
-  type ServerProviderSkill,
   type RunId,
   ThreadId,
   type TurnItemId,
@@ -67,7 +67,7 @@ export interface TimelineRowSharedState {
   workspaceRoot: string | undefined;
   /** Bare commands on this host run in cmd or PowerShell. */
   windowsHost?: boolean;
-  skills: ReadonlyArray<ServerProviderSkill>;
+  skills: ReadonlyArray<ProviderMentionSkill>;
   providerStatuses: ReadonlyArray<ServerProvider>;
   runs: ReadonlyArray<HandoffTimelineRun>;
   /** How full the context was at the end of each run, by run id. */

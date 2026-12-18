@@ -264,7 +264,8 @@ function RecoveryActions({
   const m = useMessages();
   const gt = useGT();
   const messages = useMessages();
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"resume" | "snooze" | "switch" | null>(null);
+  const pending = pendingAction !== null;
 
   const scheduled =
     recovery?.runId === runId && recovery.resetAt === resetAt && recovery.autoResume;
@@ -273,8 +274,12 @@ function RecoveryActions({
   const resetPassed = useDeadlinePassed(resetAt === null ? null : Date.parse(resetAt));
   const snoozed =
     limitRecoveryOwnsSnooze({ runId, resetAt, recovery, snoozedUntil }) && !resetPassed;
-  async function run(change: () => Promise<void>, title: string) {
-    setPending(true);
+  async function run(
+    change: () => Promise<void>,
+    title: string,
+    action: "resume" | "snooze" | "switch" = "switch",
+  ) {
+    setPendingAction(action);
     try {
       await change();
     } catch (cause) {
@@ -284,7 +289,7 @@ function RecoveryActions({
         description: thrownErrorMessage(cause, m) ?? m(msg("An error occurred.")),
       });
     }
-    setPending(false);
+    setPendingAction(null);
   }
   async function toggle(action: "resume" | "snooze") {
     if (resetAt === null) return;
@@ -308,6 +313,7 @@ function RecoveryActions({
       action === "resume"
         ? m(msg("Could not change auto-resume"))
         : m(msg("Could not snooze thread")),
+      action,
     );
   }
   // Inline errors would widen the actions column and crush the title.
@@ -330,7 +336,7 @@ function RecoveryActions({
       ))}
       {canSchedule ? (
         <InlineButton touchTarget="padded" disabled={pending} onClick={() => void toggle("resume")}>
-          {pending
+          {pendingAction === "resume"
             ? gt`Saving...`
             : scheduled
               ? gt`Cancel auto-resume`
@@ -345,7 +351,11 @@ function RecoveryActions({
           disabled={pending || (!snoozed && resetPassed)}
           onClick={() => void toggle("snooze")}
         >
-          {pending ? gt`Saving...` : snoozed ? gt`Wake now` : gt`Snooze until reset`}
+          {pendingAction === "snooze"
+            ? gt`Saving...`
+            : snoozed
+              ? gt`Wake now`
+              : gt`Snooze until reset`}
         </InlineButton>
       ) : null}
     </span>
