@@ -154,11 +154,6 @@ const FILES_VIEWED_CACHE_TTL = Duration.seconds(15);
 const DIFF_STALE_WINDOW = Duration.minutes(10);
 const DIFF_SWEEP_INTERVAL = Duration.minutes(1);
 const VIEWER_CACHE_TTL = Duration.minutes(10);
-/**
- * How long the project list behind a cross-repository reference is shared. A project added or
- * repointed is routed to within this window; its own repository is always read fresh.
- */
-const ROUTE_CANDIDATES_CACHE_TTL = Duration.seconds(30);
 const STALE_DETAIL_WINDOW = Duration.minutes(10);
 const isPullRequestProviderError = Schema.is(PullRequestProviderError);
 const LIST_CACHE_CAPACITY = 64;
@@ -1370,17 +1365,6 @@ const make = Effect.gen(function* () {
     };
   });
 
-  // The pull request sweeps resolve every linked pull request in another repository than its
-  // project's own through this listing, so they share it rather than re-reading and enriching
-  // every project once per pull request.
-  const routeCandidates = yield* Cache.makeWith(
-    (host: string) => listWorkspaceProjects(host === "" ? {} : { host }),
-    {
-      capacity: 16,
-      timeToLive: (exit) => (Exit.isSuccess(exit) ? ROUTE_CANDIDATES_CACHE_TTL : Duration.zero),
-    },
-  );
-
   /**
    * Azure derives its organization from the checkout, so it requires a matching
    * repository.
@@ -1413,9 +1397,8 @@ const make = Effect.gen(function* () {
         // A host that spells one repository several ways (Azure's SSH and legacy clone hosts)
         // can differ from the browser URL's host. Compare the complete repository identity
         // before narrowing those checkouts by host.
-        return getCached(
-          routeCandidates,
-          sourceControlDefinitions.findByRepositoryKey(referenceKey) ? "" : host,
+        return listWorkspaceProjects(
+          sourceControlDefinitions.findByRepositoryKey(referenceKey) ? {} : { host },
         ).pipe(
           Effect.flatMap(({ supported }) => {
             const onHost = supported.filter((candidate) => candidate.host === host);
@@ -4643,7 +4626,6 @@ const make = Effect.gen(function* () {
     clearFullWorkspaceRepoIndex();
     viewersByHost.clear();
     yield* Cache.invalidateAll(viewerFlights);
-    yield* Cache.invalidateAll(routeCandidates);
     if (options?.notifyReaders) {
       yield* emitRefresh(undefined, "invalidate");
     }
