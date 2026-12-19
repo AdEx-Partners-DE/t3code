@@ -75,9 +75,13 @@
     "removeAgentCreditsOnMerge": { "value": false, "locked": true },
     "requireConnectDeviceApproval": { "value": true, "locked": true },
     "responseStreamingMode": { "value": "paragraph", "locked": true },
+    "retryInstantFailures": { "value": false, "locked": true },
     "reviewGuideInstructions": { "value": "", "locked": true },
     "reviewGuideModelSelection": { "value": null, "locked": true },
     "reviewGuidesEnabled": { "value": false, "locked": true },
+    "scheduledTasksArchived": { "value": [], "locked": true },
+    "scheduledTasksPauseExemptIds": { "value": [], "locked": true },
+    "scheduledTasksPaused": { "value": false, "locked": true },
     "secretProviders": { "value": {}, "locked": true },
     "sidebarAutoSettleAfterDays": { "value": 7, "locked": true },
     "sidebarAutoSettleKeepPullRequests": { "value": false, "locked": true },
@@ -123,6 +127,7 @@
       },
       "locked": true
     },
+    "switchAccountAtUsageLimit": { "value": false, "locked": true },
     "textGenerationModelSelection": {
       "value": {
         "instanceId": "codex",
@@ -133,6 +138,7 @@
     },
     "textGenerators": { "value": {}, "locked": true },
     "threadGroupsEnabled": { "value": false, "locked": true },
+    "threadQueuesPaused": { "value": false, "locked": true },
     "threadTitleInstructions": { "value": "", "locked": true },
     "usageHistoryRetentionDays": { "value": 92, "locked": true },
     "usageLimitSources": { "value": {}, "locked": true },
