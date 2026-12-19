@@ -305,7 +305,6 @@ const runProcessCore = Effect.fn("processRunner.runProcessCore")(function* (
     input.args,
     input.env === undefined ? {} : { env: input.env, extendEnv },
   );
-  const platform = yield* HostProcess.Platform;
 
   const toSpawnError = (cause: unknown) =>
     new ProcessSpawnError({
@@ -319,6 +318,7 @@ const runProcessCore = Effect.fn("processRunner.runProcessCore")(function* (
       cause,
     });
 
+  const hostPlatform = yield* HostProcess.Platform;
   const options = {
     ...((input.spawnCwd ?? input.cwd) ? { cwd: input.spawnCwd ?? input.cwd } : {}),
     ...(input.env !== undefined
@@ -337,7 +337,7 @@ const runProcessCore = Effect.fn("processRunner.runProcessCore")(function* (
             ...options,
             shell: spawnCommand.shell,
             ...(!spawnCommand.shell &&
-            runsGitWithoutConsole(platform, spawnCommand.command, spawnCommand.args)
+            runsGitWithoutConsole(hostPlatform, spawnCommand.command, spawnCommand.args)
               ? { detached: true, windowsHide: true }
               : {}),
           }),
