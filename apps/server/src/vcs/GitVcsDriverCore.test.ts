@@ -5959,7 +5959,9 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             if (
               ChildProcess.isStandardCommand(command) &&
               command.args[0] === "config" &&
-              !command.args.includes("status.showUntrackedFiles")
+              !command.args.some(
+                (arg) => typeof arg === "string" && arg.includes("showuntrackedfiles"),
+              )
             ) {
               if (!(yield* Ref.getAndSet(renameClaimed, true))) {
                 yield* git(cwd, ["branch", "-m", "t3/temporary", "feature/named"]).pipe(
