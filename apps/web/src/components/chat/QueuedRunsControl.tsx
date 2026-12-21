@@ -51,7 +51,7 @@ import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { serverEnvironment } from "../../state/server";
 import { threadEnvironment } from "../../state/threads";
 import { useQuietThreadProjection, useQuietThreadShellSelector } from "../../state/entities";
-import { useEnvironment } from "../../state/environments";
+import { useEnvironmentLabel } from "../../state/environments";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { isImageAttachment, type ChatImageAttachment, type ChatMessage } from "../../types";
 import { cn, randomUUID } from "~/lib/utils";
@@ -119,6 +119,7 @@ export function QueuedRunsControl({
     Pick<ChatMessage, "id" | "inputIntent" | "text" | "attachments">
   >;
   readonly editingRunId: RunId | null;
+  readonly isSavingEdit?: boolean;
   /** Set while something else holds the composer, such as an open question. */
   readonly workspaceMissing?: boolean;
   readonly editBlockedReason: string | null;
@@ -276,6 +277,7 @@ export function QueuedRunsControl({
         !latest ||
         latest.context?.guest !== undefined ||
         props.editingRunId !== null ||
+        props.isSavingEdit === true ||
         props.editBlockedReason !== null ||
         busyRunId !== null
       ) {
@@ -645,6 +647,7 @@ export function QueuedRunsControl({
                       size="xs"
                       variant="ghost"
                       aria-label={gt`Cancel editing queued message`}
+                      disabled={props.isSavingEdit === true}
                       onClick={props.onCancelEdit}
                     >
                       <T>Cancel</T>
@@ -670,6 +673,7 @@ export function QueuedRunsControl({
                           item.runId === null ||
                           !item.editable ||
                           busyRunId !== null ||
+                          props.isSavingEdit === true ||
                           props.editBlockedReason !== null
                         }
                         onClick={() => {
@@ -794,9 +798,8 @@ function QueuedMessage(props: {
     attribution === "agent" ? senderRef : null,
     selectShellTitle,
   );
-  const linkedSenderEnvironment = useEnvironment(
-    props.message?.linkedSender?.environmentId ?? null,
-  );
+  const hasLinkedSenderEnvironment =
+    useEnvironmentLabel(props.message?.linkedSender?.environmentId ?? null) !== null;
   const senderTitle = senderShellTitle || props.message?.linkedSender?.title.trim();
   const summaryText =
     attribution === "automation" || attribution === "agent"
@@ -901,7 +904,7 @@ function QueuedMessage(props: {
             {attribution === "agent" &&
             senderRef &&
             // Only an environment this client is connected to can open the sender's thread there.
-            (props.message?.linkedSender === undefined || linkedSenderEnvironment !== null) ? (
+            (props.message?.linkedSender === undefined || hasLinkedSenderEnvironment) ? (
               <InlineButton
                 tone="muted"
                 onClick={() => props.onOpenThread(senderRef.threadId, senderRef.environmentId)}

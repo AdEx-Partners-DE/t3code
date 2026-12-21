@@ -18,10 +18,6 @@ import type {
 } from "./ProjectionStore.ts";
 
 import * as ServerSettings from "../serverSettings.ts";
-import {
-  restartContinuationBlocked,
-  restartContinuationBlockReason,
-} from "./restartContinuationBlocked.ts";
 import { isNativeMaintenanceCommand } from "./CommandPolicy.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import {
@@ -37,12 +33,22 @@ import {
   isWorktreeContinuationRun,
   neverStarted,
   restartCancelledBackgroundWorkNote,
+  restartContinuationBlockReason,
   restartContinuationNote,
   restartPromptSource,
 } from "./RestartBackgroundNote.ts";
 
 const CONTINUE_PROMPT =
   "Continue where you left off. Your last turn was cut short, so a command or other action it started may have finished or may still be running. Before you repeat one that changes state, confirm it did not take effect and is not still running; if you cannot tell, say so instead of repeating it.";
+
+const MAX_CONTINUATION_CHAIN = 3;
+const CONTINUATION_LOOP_WINDOW_MS = 5 * 60 * 1_000;
+
+export function restartContinuationBlocked(
+  ...args: Parameters<typeof restartContinuationBlockReason>
+) {
+  return restartContinuationBlockReason(...args) !== undefined;
+}
 
 /** A Stop from the user, or from the parent that delegated the task, that a restart cut short. */
 export const restartStopRequested = Effect.fn("RestartContinuation.restartStopRequested")(
@@ -203,9 +209,6 @@ export function restartContinuationRun(
 }
 
 /** Consecutive automatic continuations allowed before a person has to step in. */
-const MAX_CONTINUATION_CHAIN = 3;
-const CONTINUATION_LOOP_WINDOW_MS = 5 * 60 * 1_000;
-
 export const continueRestartedRun = Effect.fn("RestartContinuation.continueRestartedRun")(
   function* (input: {
     readonly threadId: ThreadId;
