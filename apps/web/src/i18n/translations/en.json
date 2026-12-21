@@ -10360,8 +10360,6 @@
   "3077560fdab78024": "Manage scheduled tasks",
   "381a989d1c911bf6": ["Edit ", ["title"]],
   "c45431083208136c": ["Run ", ["title"], " now"],
-  "f5c63577e3b049cb": ["Pause ", ["title"]],
-  "12dba92e457057bd": ["Resume ", ["title"]],
   "4a98174d589dc462": [
     "next ",
     {
@@ -10369,7 +10367,6 @@
       "i": 1
     }
   ],
-  "768f1e16f55ea307": "paused",
   "ac242b57dbfa5259": "Manage scheduled tasks",
   "d93c0db04f4c8e46": "Edit automation",
   "3fe420ed9b5bdb75": "Run now",
@@ -21946,41 +21943,9 @@
   "82f94ffdb2c10992": "Use a reset credit?",
   "2ddc8e12899a5f25": "Use credit",
   "41f3328940bf1211": ["Account ", ["initials"]],
-  "21fbd82ecb2862c7": "Plan",
-  "542b6cc324265cb6": "Via",
   "b542cf2e60ab1a0a": "Left",
-  "d842db45f35ec58e": "Resets",
-  "e686e0ac1986b577": "Even pace",
-  "9915572f1f5d2fac": [["timeLeft"], "% left by now"],
-  "1c882890d60a10ff": "Restores",
-  "978ddc74c8ebe025": ["+", ["percent"], "% of pool"],
-  "1d276746d73a51bd": "Using reset credit…",
-  "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], "% left"],
-  "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "$0 cap",
   "809a44f7d19a7a67": "Manage usage",
-  "a00e74aaa421c524": "left",
-  "79dc57b3b1a40f91": [
-    {
-      "t": "span",
-      "i": 1,
-      "c": [
-        "↻ +",
-        {
-          "i": 2,
-          "v": "v"
-        },
-        "%"
-      ]
-    },
-    " ",
-    "in ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "8bd6f07136317c8f": "No provider on the selected environments reports subscription limits.",
   "2bebb2c9c65ced7b": "T3 Code cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex CLI subscription login to see limits here.",
   "d57eef71f53204b9": "Cost",
   "794c799ae95f95cd": "Unpriced",
@@ -22023,7 +21988,6 @@
   "956bbf714c7aa12a": "Refresh usage",
   "d2da9b34a4ad54f6": "Connect an environment to see limits.",
   "7c77c69eb7aa0d05": "Connect an environment to see usage.",
-  "748868c96e771b99": "Select an environment to see limits.",
   "9f69134e21a5865e": "Select an environment to see usage.",
   "451292eabe8e5d5a": [["environment"], ": ", ["error"]],
   "fb8d1b27c581abb5": [
@@ -22648,7 +22612,6 @@
     ["status"],
     ")."
   ],
-  "080ef65b235039f8": "Invalid pairing token. Check the token and try again.",
   "eeb1387135b7fac1": "Timed out waiting for authenticated session after bootstrap.",
   "aee0d3fc14ca731a": "Enter a pairing token to continue.",
   "819c3ca502415a0b": "The local environment is disabled.",
@@ -23170,7 +23133,6 @@
   "c3a48b9bbe9004ae": "Show usage consumed",
   "3c6389b97a0c96f7": "Fill usage limit bars from 0% to 100% used instead of draining the remaining allowance.",
   "c63e9a5eafa16acb": "usage limits bars direction used remaining quota percent",
-  "8df7cab528d61531": "used",
   "e0baa87d79ec7ed5": [["label"], ": ", ["used"], "% used, ", ["resetsIn"]],
   "ce5c14971ba74aae": [["label"], ": ", ["used"], "% used"],
   "cdf3d054142d3cdc": [
@@ -23184,11 +23146,9 @@
   ],
   "10751469b037b920": [["label"], ": ", ["used"], "% used, ", ["timeLeft"], "% of the window left"],
   "1ce8ed8a85af072d": [["used"], "% used · ", ["timeLeft"], "% of the window left"],
-  "aaece382549a115a": [["name"], ": ", ["used"], "% used"],
   "ca834f7ebabb9f37": [["label"], ": ", ["used"], "% used across ", ["accounts"], " accounts"],
   "39b83a62239554fc": "Reset usage limit bar direction to default",
   "1d28859f957f9a4b": "Used",
-  "4817dcff4ca87b3a": [["elapsed"], "% used by now"],
   "291741e84bb0c0fd": "Resize image attachments",
   "0385e3e3daecde0e": "Scale attached images to at most 2000px on the longest edge. Turn off to keep original dimensions up to 10 MB; some providers reject oversized images in long threads. Saved on this device.",
   "1665f300c7036112": "Reset image attachment resizing to default",

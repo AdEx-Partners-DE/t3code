@@ -366,14 +366,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           _tag: "ServerAuthInvalidCredentialError",
           credentialFailureReason: "session_expired",
         });
+        // Fork: plain client sessions last 900 days, so the bearer session outlives the idle window.
         expect(
-          yield* serverAuth
-            .authenticateHttpRequest(makeBearerRequest(bearer.access_token))
-            .pipe(Effect.flip),
-        ).toMatchObject({
-          _tag: "ServerAuthInvalidCredentialError",
-          credentialFailureReason: "session_expired",
-        });
+          (yield* serverAuth.authenticateHttpRequest(makeBearerRequest(bearer.access_token)))
+            .sessionId,
+        ).toBeDefined();
       }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
     );
 

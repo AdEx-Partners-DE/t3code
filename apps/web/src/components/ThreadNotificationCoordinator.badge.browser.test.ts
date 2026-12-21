@@ -454,6 +454,7 @@ it("closes a completion notification once the thread is read on another client",
   const completed = (lastVisitedAt: string | null) => ({
     status: "live",
     snapshot: Option.some({
+      projects: [],
       threads: [
         {
           ...toV2ThreadShell({
