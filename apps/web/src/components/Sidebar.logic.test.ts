@@ -29,6 +29,7 @@ import {
   filterOpenThreads,
   summariseOpenThreads,
   orderInboxThreads,
+  threadsWaitingOnAnswer,
   resolveNextWaitingThread,
   resolveSidebarRowStatus,
   resolveSidebarThreadStatus,
@@ -60,7 +61,16 @@ import {
   adjacentGroupMembers,
   placePinnedGroups,
 } from "@t3tools/client-runtime/state/thread-groups";
-import { EnvironmentId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  OrchestrationV2RunStatus,
+  ProjectId,
+  ProviderInstanceId,
+  type PullRequestState,
+  RunId,
+  ThreadId,
+  type ThreadPullRequestLink,
+} from "@t3tools/contracts";
 
 import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE, type Thread } from "../types";
 import { makeThreadFixture, type ThreadFixtureOverrides } from "../test-fixtures";
@@ -187,6 +197,27 @@ describe("orderInboxThreads", () => {
     thread("unread-a", "alpha", { unread: true }),
     thread("approval-b", "beta", { approvalSince: "2026-03-09T10:10:00.000Z" }),
   ];
+  const link = (
+    state: PullRequestState | null,
+    source: ThreadPullRequestLink["source"] = "agent",
+  ): ThreadPullRequestLink => ({
+    host: "github.com",
+    repository: "org/repo",
+    number: 1,
+    url: "https://github.com/org/repo/pull/1",
+    source,
+    linkedAt: runtime.updatedAt,
+    stack: null,
+    snapshot: state && {
+      state,
+      title: "Change",
+      headBranch: "feature",
+      baseBranch: "main",
+      isDraft: false,
+      syncedAt: runtime.updatedAt,
+      updatedAt: null,
+    },
+  });
   const ids = (
     order: "manual" | "status" | "project",
     priorities: Record<string, "high" | "low"> = {},
@@ -216,9 +247,7 @@ describe("orderInboxThreads", () => {
       ...thread(id, "alpha", { unread: true }),
       latestRun: makeLatestRun({ completedAt }),
       lastVisitedAt: "2026-03-09T09:00:00.000Z",
-      ...(openPullRequest
-        ? { pullRequests: [{ source: "agent", snapshot: { state: "open" } }] as never }
-        : {}),
+      ...(openPullRequest ? { pullRequests: [link("open")] } : {}),
     });
     const list = [
       unread("recent", "2026-03-09T10:40:00.000Z"),
@@ -276,6 +305,145 @@ describe("orderInboxThreads", () => {
       "question-a",
       "unread-a",
     ]);
+  });
+
+  it("ranks only blocked threads and reads their sort keys at most once per match", () => {
+    let statusReads = 0;
+    let pullRequestReads = 0;
+    const list = Array.from({ length: 64 }, (_, i) => ({
+      ...thread(String(i), "alpha"),
+      get hasPendingApprovals() {
+        statusReads++;
+        return i % 8 === 0;
+      },
+      get pullRequests() {
+        pullRequestReads++;
+        return [];
+      },
+    }));
+
+    const pending = threadsWaitingOnAnswer(list, {});
+    expect(statusReads).toBeLessThanOrEqual(list.length + pending.length);
+    expect(pullRequestReads).toBeLessThanOrEqual(pending.length);
+    expect(pending.map((t) => t.id)).toEqual(["0", "8", "16", "24", "32", "40", "48", "56"]);
+  });
+
+  it("matches the stable sort-then-filter order by reference across mixed inboxes", () => {
+    type Entry = Parameters<typeof orderInboxThreads>[0][number];
+    const priorities = { "env:alpha": "high", "env:beta": "low" } as const;
+    const key = (t: Entry) => `${t.environmentId}:${t.projectId}`;
+    const rank = (project: string) =>
+      project === "env:alpha" ? 0 : project === "env:beta" ? 2 : 1;
+    const tier = (t: Entry) => {
+      const status = resolveSidebarThreadStatus(t);
+      if (status === "ready") return hasUnseenCompletion(t) ? 3 : 4;
+      return {
+        approval: 0,
+        input: 0,
+        request: 0,
+        failed: 1,
+        limited: 2,
+        waiting: 5,
+        preparing: 6,
+        working: 6,
+        connecting: 7,
+        reconnecting: 7,
+        offline: 7,
+      }[status];
+    };
+    const open = (t: Entry) =>
+      Number(
+        t.pullRequests?.some(
+          (pr) => pr.source !== "stack-dismissed" && pr.snapshot?.state === "open",
+        ) ?? false,
+      );
+    const since = (t: Entry) => {
+      const level = tier(t);
+      const date =
+        level === 0 ? t.pendingRequestSince : level <= 3 ? t.latestRun?.completedAt : null;
+      const ms = Date.parse(date ?? "");
+      return Number.isNaN(ms) ? Number.MAX_SAFE_INTEGER : ms;
+    };
+    const compare = (a: Entry, b: Entry) =>
+      tier(a) - tier(b) || rank(key(a)) - rank(key(b)) || open(b) - open(a) || since(a) - since(b);
+
+    const variants: Partial<Entry>[] = [
+      ...OrchestrationV2RunStatus.literals.map((status) => ({ runtime: { ...runtime, status } })),
+      { runtime: { ...runtime, status: "idle" } },
+      { runtime: { ...runtime, status: "failed", lastErrorClass: "usage_limit" } },
+      { runtime: { ...runtime, status: "queued", activeRunId: RunId.make("active") } },
+      { runtime, blockedOnThreadWait: true },
+      { runtime, connectionPhase: "connecting" },
+      { runtime, connectionPhase: "reconnecting" },
+      { runtime, connectionPhase: "offline" },
+      { remoteWorking: true },
+      { hasPendingApprovals: true },
+      { hasPendingUserInput: true },
+      { pendingSubagentRequest: "approval" },
+      { pendingSubagentRequest: "user_input" },
+      { pendingGuestMessageCount: 1 },
+      {},
+    ];
+    const clocks = [
+      null,
+      "",
+      "invalid",
+      "1969-12-31T23:59:59Z",
+      "1970-01-01T00:00:00Z",
+      runtime.updatedAt,
+    ];
+    const links = [
+      [],
+      [link(null)],
+      [link("open")],
+      [link("closed")],
+      [link("merged", "created")],
+      [link("open", "stack-dismissed")],
+      [link("closed", "stack"), link("open", "manual")],
+    ];
+    let seed = 0x10f024;
+    const pick = <T>(values: readonly T[]) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return values[Math.floor((seed / 2 ** 32) * values.length)]!;
+    };
+    for (let trial = 0; trial < 130; trial++) {
+      const list = Object.freeze(
+        Array.from({ length: trial % 48 }, (_, index): Entry => {
+          const variant = pick(variants);
+          return Object.freeze({
+            ...thread(String(index), pick(["alpha", "beta", "gamma"])),
+            ...variant,
+            environmentId: EnvironmentId.make(pick(["env", "other"])),
+            hasPendingApprovals: trial % 7 === 0 || variant.hasPendingApprovals === true,
+            pendingRequestSince: pick(clocks),
+            lastVisitedAt: pick(clocks),
+            latestRun:
+              index % 8 === 0
+                ? null
+                : {
+                    ...makeLatestRun({ completedAt: pick(clocks) }),
+                    status: pick(OrchestrationV2RunStatus.literals),
+                  },
+            pullRequests: pick(links),
+          });
+        }),
+      );
+      const sorted = [...list].sort(compare);
+      const grouped = [...new Set(list.map(key))]
+        .sort((a, b) => rank(a) - rank(b))
+        .flatMap((project) => list.filter((t) => key(t) === project));
+      const check = (actual: readonly Entry[], expected: readonly Entry[]) => {
+        expect(actual, `trial ${trial}`).toHaveLength(expected.length);
+        expected.forEach((entry, i) => expect(actual[i], `trial ${trial}, index ${i}`).toBe(entry));
+      };
+      expect(orderInboxThreads(list, "manual", priorities)).toBe(list);
+      check(orderInboxThreads(list, "project", priorities), grouped);
+      check(orderInboxThreads(list, "status", priorities), sorted);
+      check(
+        threadsWaitingOnAnswer(list, priorities),
+        sorted.filter((t) => tier(t) === 0),
+      );
+    }
   });
 });
 

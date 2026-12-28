@@ -1271,8 +1271,7 @@ function hasOpenPullRequest(thread: InboxOrderInput): boolean {
  * end of the run that failed, hit a limit or finished unread. Running threads
  * do not wait on the user and keep their incoming order.
  */
-function waitingOnUserSince(thread: InboxOrderInput): number {
-  const tier = inboxStatusTier(thread);
+function waitingOnUserSince(thread: InboxOrderInput, tier: number): number {
   const since =
     tier === 0 ? thread.pendingRequestSince : tier <= 3 ? thread.latestRun?.completedAt : null;
   const at = since ? Date.parse(since) : Number.NaN;
@@ -1292,14 +1291,25 @@ export function orderInboxThreads<T extends InboxOrderInput>(
   const priorityRank = (thread: T) =>
     PROJECT_PRIORITY_RANK[priorities[sidebarProjectPriorityKey(thread)] ?? "normal"];
   if (order === "status") {
-    const openPullRequestRank = (thread: T) => (hasOpenPullRequest(thread) ? 0 : 1);
-    return [...threads].sort(
-      (left, right) =>
-        inboxStatusTier(left) - inboxStatusTier(right) ||
-        priorityRank(left) - priorityRank(right) ||
-        openPullRequestRank(left) - openPullRequestRank(right) ||
-        waitingOnUserSince(left) - waitingOnUserSince(right),
-    );
+    return threads
+      .map((thread) => {
+        const tier = inboxStatusTier(thread);
+        return {
+          thread,
+          tier,
+          priorityRank: priorityRank(thread),
+          openPullRequestRank: hasOpenPullRequest(thread) ? 0 : 1,
+          waitingSince: waitingOnUserSince(thread, tier),
+        };
+      })
+      .sort(
+        (left, right) =>
+          left.tier - right.tier ||
+          left.priorityRank - right.priorityRank ||
+          left.openPullRequestRank - right.openPullRequestRank ||
+          left.waitingSince - right.waitingSince,
+      )
+      .map(({ thread }) => thread);
   }
   const byProject = new Map<string, T[]>();
   for (const thread of threads) {
@@ -1344,9 +1354,10 @@ export function threadsWaitingOnAnswer<T extends InboxOrderInput>(
   threads: ReadonlyArray<T>,
   priorities: Readonly<Record<string, SidebarProjectPriority>>,
 ): ReadonlyArray<T> {
-  return orderInboxThreads(threads, "status", priorities).filter(
+  const blocked = threads.filter(
     (thread) => WAITING_THREAD_KINDS[inboxStatusTier(thread)] === "blocked",
   );
+  return orderInboxThreads(blocked, "status", priorities);
 }
 
 /** Where the open threads stand, for the cockpit above the list. */
