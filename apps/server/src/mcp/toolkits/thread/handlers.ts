@@ -1,5 +1,3 @@
-import { graphemeSegmenter } from "../../../utils/graphemePrefix.ts";
-
 import {
   type CommandId,
   type ProviderUserInputAnswers,
@@ -35,26 +33,8 @@ import * as ThreadChecklistService from "../../../orchestration-v2/ThreadCheckli
 import * as ScheduledTasks from "../../../scheduledTasks/ScheduledTaskService.ts";
 import { queuedRunsInDeliveryOrder } from "../../../orchestration-v2/QueuedRunOrder.ts";
 import { rejectionText } from "../../../orchestration-v2/runOutput.ts";
+import { truncateByCodePoints } from "../truncateByCodePoints.ts";
 import { ThreadToolkit } from "./tools.ts";
-
-const MARK = /^\p{M}/u;
-
-// Keep whole grapheme clusters within the code point limit so a flag or joined emoji is never cut.
-function cutQueuedText(text: string, limit: number) {
-  const starts: number[] = [];
-  let count = 0;
-  for (const { index, segment } of graphemeSegmenter().segment(text)) {
-    count += Array.from(segment).length;
-    if (count > limit) {
-      // Segmenter splits some dependent vowel signs (Myanmar ါ) off their letter; drop the letter too.
-      let end = index;
-      while (end > 0 && MARK.test(text.slice(end, end + 2))) end = starts.pop() ?? 0;
-      return { text: text.slice(0, end), truncated: true };
-    }
-    starts.push(index);
-  }
-  return { text, truncated: false };
-}
 
 export function queueEntry(
   projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">,
@@ -66,7 +46,7 @@ export function queueEntry(
   if (run === undefined || message === undefined) return undefined;
   return {
     queuedRunId: run.id,
-    ...cutQueuedText(message.text, limit),
+    ...truncateByCodePoints(message.text, limit),
     held: run.queueHeld === true,
   };
 }
