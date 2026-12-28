@@ -29,6 +29,7 @@ jobs:
       desktop_launch: ${{ steps.detect.outputs.desktop_launch }}
       test: ${{ steps.detect.outputs.test }}
       test_packages: ${{ steps.detect.outputs.test_packages }}
+      test_mobile: ${{ github.repository == 'AdEx-Partners-DE/t3code' && steps.detect.outputs.test != 'false' && steps.detect.outputs.test_packages == '' }}
       test_web: ${{ steps.detect.outputs.test_web }}
       test_server: ${{ steps.detect.outputs.test_server }}
       rust: ${{ steps.detect.outputs.rust }}
@@ -270,8 +271,8 @@ jobs:
         timeout-minutes: 3
         run: node apps/web/scripts/verify-built-boot.ts
 
-  # Everything except `t3` (apps/server) and the web app, which has its own job
-  # below. `--parallel` drops the package dependency ordering that `vp run`
+  # The server and web have their own jobs. Full runs on the AdEx fork also
+  # give mobile a runner. `--parallel` drops the dependency ordering that `vp run`
   # applies by default: these `test` tasks declare no `dependsOn` and resolve
   # workspace deps from source, so ordering only bought us idle runners between
   # dependency layers. The concurrency limit stays at the default 4 so peak load
@@ -354,6 +355,7 @@ jobs:
       - name: Test
         env:
           TEST_PACKAGES: ${{ needs.changes.outputs.test_packages }}
+          SEPARATE_MOBILE: ${{ needs.changes.outputs.test_mobile }}
           T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH: ${{ runner.temp }}/t3code-client-wire-benchmark.md
           T3CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH: ${{ runner.temp }}/client-wire-benchmark.json
         run: |
@@ -362,6 +364,8 @@ jobs:
           if [[ -n "$TEST_PACKAGES" ]]; then
             filters=()
             for package in $TEST_PACKAGES; do filters+=(--filter "$package"); done
+          elif [[ "$SEPARATE_MOBILE" == true ]]; then
+            filters+=(--filter '!@t3tools/mobile')
           fi
           # The runner's trace writer can crash on surrogate pairs in test output.
           vp run --parallel --concurrency-limit 4 "${filters[@]}" test 2>&1 | python3 -u -c '
@@ -398,8 +402,42 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-  # The web suite is the largest outside the server. In the shared Test job it
-  # started last and ran alone for about 40s after everything else finished.
+  # On a full run the mobile compiler checks were competing with the other
+  # workspace tests for most of the Test job. Filtered runs keep one job.
+  test_mobile:
+    name: Test Mobile
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.test_mobile == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: "false"
+
+      - name: Test mobile
+        run: |
+          set -o pipefail
+          vp run --filter @t3tools/mobile --fail-if-no-match test 2>&1 | python3 -u -c '
+          import sys
+          for line in sys.stdin:
+              sys.stdout.write(line.encode("ascii", "backslashreplace").decode("ascii"))
+          '
+
+  # In the shared Test job the web suite started last and ran alone for
+  # about 40s after everything else finished.
   # Browser tests are bound by the Vite server transforming modules for each
   # file, not by Chromium, so a second runner (and Vite server) halves the job
   # that gated every run. release.yml mirrors this test, test_web, and test_server split.
@@ -734,6 +772,7 @@ jobs:
         lint,
         build,
         test,
+        test_mobile,
         test_web,
         test_server,
         rust,
