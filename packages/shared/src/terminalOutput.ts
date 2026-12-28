@@ -254,7 +254,14 @@ function appendToLine(runs: Array<Run>, blanks: number, run: Run, width: number)
 
 /** A whole row's text with the cells each tab skips left blank, as writing its fields would. */
 function expandTabs(text: string): string {
-  if (!text.includes("\t")) return text;
+  const tab = text.indexOf("\t");
+  if (tab === -1) return text;
+  if (text.indexOf("\t", tab + 1) === -1) {
+    const before = text.slice(0, tab);
+    if (tab === text.length - 1) return before;
+    const padding = SAVED_TAB_WIDTH - (textWidth(before) % SAVED_TAB_WIDTH);
+    return before + " ".repeat(padding) + text.slice(tab + 1);
+  }
   let expanded = "";
   let width = 0;
   let col = 0;
@@ -717,10 +724,9 @@ class Terminal {
     this.saved = screen.saved;
   }
 
-  write(text: string, insert = false): void {
+  write(text: string, insert = false, width = textWidth(text)): void {
     let line = this.lines[this.row]!;
     const length = lineWidth(line);
-    const width = textWidth(text);
     if (this.col >= length && this.owned.has(line)) {
       // A tab or cursor move past the end leaves blanks; padding in place keeps tabbed rows linear.
       appendToLine(
@@ -1164,6 +1170,10 @@ class Terminal {
 
   /** Writes text whose only controls are tabs. */
   private writeTabbed(text: string): void {
+    if (!text.includes("\t")) {
+      if (text !== "") this.write(text);
+      return;
+    }
     const fields = text.split("\t");
     for (let i = 0; i < fields.length; i += 1) {
       if (i > 0) this.control(0x09);
@@ -1175,10 +1185,12 @@ class Terminal {
     const lines = input.split(input.includes("\r") ? /\r?\n/ : "\n", MAX_PLAIN_LINES);
     // Tabs widen a line up to eightfold; one that could pass the budget or the column cap needs
     // the parser's trimming.
-    const limit = input.includes("\t")
-      ? Math.min(this.maxChars, MAX_COLUMN) / SAVED_TAB_WIDTH
-      : this.maxChars;
-    if (lines.length === MAX_PLAIN_LINES || lines.some((line) => line.length > limit)) {
+    const hasTabs = input.includes("\t");
+    const limit = hasTabs ? Math.min(this.maxChars, MAX_COLUMN) / SAVED_TAB_WIDTH : this.maxChars;
+    if (
+      lines.length === MAX_PLAIN_LINES ||
+      (input.length > limit && lines.some((line) => line.length > limit))
+    ) {
       return false;
     }
 
@@ -1188,7 +1200,7 @@ class Terminal {
     for (const line of this.lines.splice(0, overflow)) this.settle(serializeLine(line));
     const last = lines.length - 1;
     for (let i = 1; i < last; i += 1) {
-      const text = expandTabs(lines[i]!);
+      const text = hasTabs ? expandTabs(lines[i]!) : lines[i]!;
       if (i < lines.length - LIVE_LINES) this.settle(text);
       else this.lines.push(text === "" ? [] : [{ pen: "", text }]);
     }
@@ -1201,6 +1213,7 @@ class Terminal {
 
   /** Applies `input`; returns the unfinished escape left at its end. */
   feed(input: string): string {
+    if (input.length === 0) return "";
     if (
       this.pen === "" &&
       this.saved === null &&
@@ -1212,14 +1225,24 @@ class Terminal {
     ) {
       return "";
     }
+    const first = input.charCodeAt(0) < 32 ? 0 : input.search(/[^ -~]/);
+    if (first === -1) {
+      this.write(input, false, input.length);
+      return "";
+    }
+    const control = /[\x00-\x08\x0a-\x1f\x7f-\x9f]/g;
     let printable = 0;
     const flush = (end: number) => {
       if (end > printable) this.writeTabbed(input.slice(printable, end));
     };
-    for (let index = 0; index < input.length; index += 1) {
-      const code = input.charCodeAt(index);
+    for (let index = first; index < input.length; index += 1) {
+      let code = input.charCodeAt(index);
       if (code === 0x09 || (code >= 0x20 && code !== 0x7f && (code < 0x80 || code > 0x9f))) {
-        continue;
+        if (input.length - index < 16) continue;
+        control.lastIndex = index + 1;
+        if (!control.test(input)) break;
+        index = control.lastIndex - 1;
+        code = input.charCodeAt(index);
       }
       flush(index);
       printable = index + 1;

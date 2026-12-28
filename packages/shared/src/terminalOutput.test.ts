@@ -123,6 +123,8 @@ describe("appendTerminalOutput", () => {
     const state = feed(["进度\r\n完成", "\u001b[2Dx"]);
     expect(state.text).toBe("进度\n完x ");
     expect(state.text).toBe(feed([..."进度\r\n完成", "\u001b[2Dx"]).text);
+    const report = feed(["start\r\n进度\t42%\r\n12345678\tok\r\ndone\t\r\nend\t", "!"]);
+    expect(report.text).toBe("start\n进度    42%\n12345678        ok\ndone\nend     !");
   });
 
   it("moves the cursor for the ECMA-48 aliases of CHA, CUF and CUD", () => {
@@ -260,7 +262,19 @@ describe("appendTerminalOutput under adversarial output", () => {
     );
     // Each field of this redraw takes the row past a budget of 17, so each one trims its start.
     const trimmed = "0123456进\u0301 9abcdef\rA\u0301\tB\u0301\tC\u0301\tD";
-    for (const text of [input, tabbed, trimmed]) {
+    const chunks = [
+      "build: \u001b[32m",
+      "compiling modules",
+      "\u009b0m\tfinished building \ud83d",
+      "\ude80",
+    ];
+    const runs = chunks.join("");
+    const state = feed([runs]);
+    expect(state.text).toBe(
+      "build: \u001b[0;32mcompiling modules\u001b[0m        finished building 🚀",
+    );
+    expect(feed(chunks)).toEqual(state);
+    for (const text of [input, tabbed, trimmed, runs]) {
       for (const maxChars of [3, 17, 1_024]) {
         const whole = feed([text, "|"], maxChars).text;
         for (let cut = 1; cut < text.length; cut += 1) {
