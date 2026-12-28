@@ -48,7 +48,23 @@ export function assertClaudeResultIsErrorOutput(
   );
   assert.isDefined(errorItem);
   if (errorItem?.type !== "error") throw new Error("expected error item");
-  assert.equal(errorItem.failure.message, AUTH_FAILURE_TEXT);
+  // A replay that reopens the CLI uses an isolated home. Only the two paths vary.
+  const message = errorItem.failure.message;
+  const paths =
+    / from ("(?:\\.|[^"\\])+"), with CLAUDE_CONFIG_DIR set to ("(?:\\.|[^"\\])+")/u.exec(message);
+  if (!paths) throw new Error("Missing replay working directory or Claude home");
+  const cwd: unknown = JSON.parse(paths[1]!);
+  const home: unknown = JSON.parse(paths[2]!);
+  if (typeof cwd !== "string" || typeof home !== "string") throw new Error("Expected replay paths");
+  const absolute = /^(?:[A-Za-z]:[\\/]|\/|\\\\)/u;
+  assert.match(cwd, absolute);
+  assert.match(home, absolute);
+  assert.match(home, /[\\/]claude-replay-home-[^\\/]+$/u);
+  const location = ` from ${JSON.stringify(cwd)}, with CLAUDE_CONFIG_DIR set to ${JSON.stringify(home)}`;
+  assert.equal(
+    message,
+    AUTH_FAILURE_TEXT.replace("machine,", () => `machine${location},`),
+  );
   assert.equal(errorItem.failure.code, "api_error_401");
   assert.equal(errorItem.failure.class, "provider_error");
 

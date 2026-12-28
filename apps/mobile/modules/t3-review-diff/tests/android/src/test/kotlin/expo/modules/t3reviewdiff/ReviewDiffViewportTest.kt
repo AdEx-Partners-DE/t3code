@@ -89,9 +89,9 @@ class ReviewDiffViewportTest {
       view.setRowsJson(rows("new-selected"))
       decoder.completeNext()
       canvas.draw(Canvas(bitmap))
-      assertEquals(1, ranges(appContext).size)
-      assertEquals(900, ranges(appContext).single()["firstRowIndex"])
-      assertEquals(1000, ranges(appContext).single()["totalRows"])
+      val range = ranges(appContext).single()
+      assertEquals(900, range["firstRowIndex"])
+      assertEquals(1000, range["totalRows"])
     } finally {
       view.cleanup()
       bitmap.recycle()
