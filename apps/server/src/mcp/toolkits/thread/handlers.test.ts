@@ -15,9 +15,14 @@ it("queueEntry cuts queued text at a whole grapheme", () => {
       1000,
     );
 
-  expect(entry(`${"a".repeat(999)}🇺🇸`)).toMatchObject({ text: "a".repeat(999), truncated: true });
-  expect(entry(`${"a".repeat(999)}ကါ`)).toMatchObject({ text: "a".repeat(999), truncated: true });
+  const prefix = "a".repeat(999);
+  for (const cluster of ["🇺🇸", "ကါ", "\r\n", "e\u0301"]) {
+    expect(entry(prefix + cluster)).toMatchObject({ text: prefix, truncated: true });
+  }
   expect(entry("a".repeat(1000))).toMatchObject({ text: "a".repeat(1000), truncated: false });
+  expect(entry("a".repeat(1001))).toMatchObject({ text: "a".repeat(1000), truncated: true });
+  const lines = "x\r\n".repeat(333);
+  expect(entry(lines + "ab")).toMatchObject({ text: lines + "a", truncated: true });
 });
 
 it("normalizeAnswerKeys unwraps a quoted key only when it uniquely matches a question id", () => {
