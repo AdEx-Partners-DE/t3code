@@ -889,16 +889,21 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
 
   it.live.skipIf(windowsHost)("refreshes Claude usage after redeeming a reset", () =>
     Effect.gen(function* () {
-      const { registry, instanceId } = yield* makeClaudeResetRegistry("allowed");
+      const { registry, instanceId, usageReads } = yield* makeClaudeResetRegistry("allowed");
       const instance = yield* registry.getInstance(instanceId);
       expect(instance).toBeDefined();
       const before = yield* instance!.snapshot.refresh;
       expect(before.usageLimits?.windows[0]?.usedPercent).toBe(100);
       expect(before.usageLimits?.resetCredits?.nextCreditId).toBe("grant_a");
+      const readsBefore = usageReads();
       const outcome = yield* instance!.consumeResetCredit!(undefined).pipe(Effect.result);
       const after = yield* instance!.snapshot.getSnapshot;
       expect(outcome).toMatchObject({ _tag: "Success", success: "reset" });
-      expect(after.usageLimits?.windows[0]?.usedPercent).toBe(0);
+      // The fixture now reports zero usage and no reset time, so the session window disappears.
+      expect(usageReads()).toBeGreaterThan(readsBefore);
+      expect(after.usageLimits?.checkedAt).not.toBe(before.usageLimits?.checkedAt);
+      expect(after.usageLimits?.unavailable).toBeUndefined();
+      expect(after.usageLimits?.windows).toEqual([]);
     }).pipe(
       // macOS logins live in the Keychain, where resets are never read.
       Effect.provideService(HostProcess.Platform, "linux"),
