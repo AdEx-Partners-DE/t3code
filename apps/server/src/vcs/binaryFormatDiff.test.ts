@@ -88,6 +88,61 @@ describe("collapseBinaryFormatPatches", () => {
       ].join("\n"),
     );
   });
+
+  it("preserves text and link sections around binary hunks in a large patch", () => {
+    const text = [
+      "diff --git a/notes.txt b/notes.txt",
+      "--- a/notes.txt",
+      "+++ b/notes.txt",
+      "@@ -1 +1,257 @@",
+      "+diff --git a/sample.pdf b/sample.pdf\n".repeat(256).trimEnd(),
+      "--- a/inside.pdf",
+      "+++ b/inside.pdf",
+    ].join("\n");
+    const links = [
+      "diff --git a/link.png b/link.png",
+      "new file mode 120000",
+      "--- /dev/null",
+      "+++ b/link.png",
+      "@@ -0,0 +1 @@",
+      "+target",
+      "diff --git a/sub.pdf b/sub.pdf",
+      "index 1111111..2222222 160000",
+      "--- a/sub.pdf",
+      "+++ b/sub.pdf",
+      "@@ -1 +1 @@",
+      "-Subproject commit 1111111",
+      "+Subproject commit 2222222",
+    ].join("\n");
+    const added = 'diff --git "a/a b.pdf" "b/a b.pdf"';
+    const removed = "diff --git a/old.png b/old.png";
+    const patch = [
+      added,
+      "--- /dev/null",
+      '+++ "b/a b.pdf"\t',
+      "@@ -0,0 +1 @@",
+      "+%PDF-1.4",
+      text,
+      links,
+      removed,
+      "--- a/old.png",
+      "+++ /dev/null",
+      "@@ -1 +0,0 @@",
+      "-PNG",
+    ].join("\n");
+    const expected = [
+      added,
+      'Binary files /dev/null and "b/a b.pdf" differ',
+      text,
+      links,
+      removed,
+      "Binary files a/old.png and /dev/null differ",
+    ].join("\n");
+
+    for (const suffix of ["", "\n", "\n\n[truncated]"]) {
+      expect(collapseBinaryFormatPatches(patch + suffix)).toBe(expected + suffix);
+    }
+  });
 });
 
 describe("isBinaryFormat", () => {
