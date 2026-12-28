@@ -530,8 +530,14 @@ const makeEventStore = Effect.gen(function* () {
     readonly eventType?: OrchestrationV2DomainEvent["type"];
     readonly onlyAgentEvents?: boolean;
     readonly limit: number;
-  }) =>
-    sql<ApplicationEventRow>`
+  }) => {
+    // SQLite needs the literal to match the partial index and can still prefer the full stream index.
+    const useRunUpdatedIndex =
+      input.onlyAgentEvents === true &&
+      input.threadId !== undefined &&
+      input.commandId === undefined &&
+      input.eventType === "run.updated";
+    return sql<ApplicationEventRow>`
       SELECT
         sequence,
         event_id,
@@ -550,9 +556,11 @@ const makeEventStore = Effect.gen(function* () {
         // Otherwise the sequence index wins and command lookups scan every V2 event.
         input.commandId !== undefined
           ? sql`INDEXED BY idx_orch_events_command_id`
-          : input.onlyAgentEvents === true
-            ? sql``
-            : sql`INDEXED BY idx_orchestration_events_application_high_water`
+          : useRunUpdatedIndex
+            ? sql`INDEXED BY orchestration_events_v2_run_updated_idx`
+            : input.onlyAgentEvents === true
+              ? sql``
+              : sql`INDEXED BY idx_orchestration_events_application_high_water`
       }
       WHERE sequence > ${input.afterSequence}
         AND sequence <= ${input.throughSequence ?? Number.MAX_SAFE_INTEGER}
@@ -567,11 +575,16 @@ const makeEventStore = Effect.gen(function* () {
         AND ${sql.and([
           ...(input.threadId === undefined ? [] : [sql`stream_id = ${input.threadId}`]),
           ...(input.commandId === undefined ? [] : [sql`command_id = ${input.commandId}`]),
-          ...(input.eventType === undefined ? [] : [sql`event_type = ${input.eventType}`]),
+          ...(useRunUpdatedIndex
+            ? [sql`event_type = 'run.updated'`]
+            : input.eventType === undefined
+              ? []
+              : [sql`event_type = ${input.eventType}`]),
         ])}
       ORDER BY sequence ASC
       LIMIT ${input.limit}
     `.pipe(NodeSqliteClient.readOnly);
+  };
 
   // Encoding and inserts share the enclosing append span. A repeated prompt needs its
   // preceding insert's sequence before it can refer to that anchor.
