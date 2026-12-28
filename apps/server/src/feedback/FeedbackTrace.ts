@@ -58,6 +58,24 @@ const outcome = (item: OrchestrationV2TurnItem): NonNullable<Entry["outcome"]> =
 
 const bytes = (trace: FeedbackTrace) => Buffer.byteLength(JSON.stringify(trace));
 
+// Match UTF-16 code units, including the high half of a valid pair.
+const HIGH_SURROGATE = /[\uD800-\uDBFF]/;
+
+function countCodePoints(text: string): number {
+  if (!HIGH_SURROGATE.test(text)) return text.length;
+  let count = text.length;
+  for (let i = 0; i + 1 < text.length; i++) {
+    const high = text.charCodeAt(i);
+    if (high < 0xd800 || high > 0xdbff) continue;
+    const low = text.charCodeAt(i + 1);
+    if (low >= 0xdc00 && low <= 0xdfff) {
+      count--;
+      i++;
+    }
+  }
+  return count;
+}
+
 /** Started turns outlined for a report spanning `turns`. No more than the entry cap could fit. */
 export const feedbackTraceWindow = (turns: number) =>
   Math.min(Math.max(FEEDBACK_TRACE_TURNS, turns), MAX_ENTRIES);
@@ -103,11 +121,10 @@ export const buildFeedbackTrace = (input: {
     .toSorted((a, b) => a.turn - b.turn || a.item.ordinal - b.item.ordinal)
     .map(({ item, turn, run }): Entry => {
       if (item.type === "user_message" || item.type === "assistant_message") {
-        const length = Array.from(item.text).length;
         const message: Entry = {
           turn,
           type: item.type === "user_message" ? "user" : "assistant",
-          length,
+          length: countCodePoints(item.text),
         };
         if (turn < firstTextTurn) return message;
         const { text, cut } = scrubFeedbackText(item.text, input.sensitive, MAX_TEXT_CHARS);

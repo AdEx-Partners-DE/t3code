@@ -50,6 +50,7 @@ import { listFeedbackReports } from "./FeedbackList.ts";
 import { FEEDBACK_AWAITING_APPROVAL_NOTE, FeedbackInput } from "./FeedbackReport.ts";
 import * as Feedback from "./FeedbackService.ts";
 import * as Store from "./FeedbackStore.ts";
+import { buildFeedbackTrace } from "./FeedbackTrace.ts";
 
 const threadId = ThreadId.make("thread:feedback");
 const forkThreadId = ThreadId.make("thread:fork");
@@ -789,6 +790,24 @@ it.effect(
       }),
     ),
 );
+
+it("counts the original code points in a feedback outline, including unpaired surrogates", () => {
+  const message = turnItems.find((item) => item.type === "user_message")!;
+  const texts = ["", "café 中文", "👩‍💻👍🏽", "a\uD800\uD800\uDC00\uDFFFb", "😀".repeat(1_001)];
+  const trace = buildFeedbackTrace({
+    runs: [baseRuns[0]!],
+    items: texts.map((text, ordinal) => ({ ...message, ordinal, text })),
+    turns: 1,
+    withText: false,
+    sensitive: [],
+    t3Tools: [],
+    driverOf: () => undefined,
+    submittingRunId: baseRuns[0]!.id,
+  });
+  expect(trace.entries.map((entry) => entry.length)).toEqual(
+    texts.map((text) => Array.from(text).length),
+  );
+});
 
 it.effect("a card holds the outline and the conversation, and sends the one the user picks", () =>
   withHarness(({ events, setTraceItems, setActiveRun, cards, shownCards }) =>

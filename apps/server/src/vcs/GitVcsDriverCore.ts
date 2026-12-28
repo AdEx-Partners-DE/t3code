@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import -- index swaps hold Git's lock, review copies need ctime, and checkout defaults read host CPU parallelism
-import { graphemeSegmenter } from "../utils/graphemePrefix.ts";
+import { graphemeSegmenter, isAsciiGraphemeBoundary } from "../utils/graphemePrefix.ts";
 import * as NodeBuffer from "node:buffer";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -179,6 +179,9 @@ const REVIEW_BRANCH_SUBJECT_LIMIT = 300;
 // Cut between grapheme clusters so a flag, joined emoji, or accented letter stays whole.
 const truncateReviewSubject = (subject: string) => {
   if (subject.length <= REVIEW_BRANCH_SUBJECT_LIMIT) return subject;
+  if (isAsciiGraphemeBoundary(subject, REVIEW_BRANCH_SUBJECT_LIMIT)) {
+    return subject.slice(0, REVIEW_BRANCH_SUBJECT_LIMIT);
+  }
   let end = 0;
   for (const { segment } of graphemeSegmenter().segment(subject)) {
     if (end + segment.length > REVIEW_BRANCH_SUBJECT_LIMIT) break;

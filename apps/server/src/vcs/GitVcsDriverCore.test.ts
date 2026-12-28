@@ -3025,16 +3025,21 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
       }),
     );
 
-    it.effect("cuts a long commit subject before a flag that straddles the limit", () =>
+    it.effect("cuts long commit subjects at the last grapheme boundary within 300 units", () =>
       Effect.gen(function* () {
         const cwd = yield* makeTmpDir();
         const { initialBranch } = yield* initRepoWithCommit(cwd);
         const driver = yield* GitVcsDriver.GitVcsDriver;
         yield* git(cwd, ["checkout", "-b", "feature/flag-subject"]);
         yield* git(cwd, ["commit", "--allow-empty", "-m", `${"a".repeat(298)}🇺🇸 tail`]);
+        yield* git(cwd, ["commit", "--allow-empty", "-m", `${"a".repeat(299)}ပါ tail`]);
+        yield* git(cwd, ["commit", "--allow-empty", "-m", `${"a".repeat(300)} tail`]);
 
         const result = yield* driver.getReviewBranchCommits({ cwd, baseRef: initialBranch });
-        assert.strictEqual(result.commits[0]?.subject, "a".repeat(298));
+        assert.deepStrictEqual(
+          result.commits.map(({ subject }) => subject),
+          ["a".repeat(300), `${"a".repeat(299)}ပ`, "a".repeat(298)],
+        );
       }),
     );
 

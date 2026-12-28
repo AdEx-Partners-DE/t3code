@@ -1,4 +1,8 @@
-import { graphemePrefix, graphemeSegmenter } from "../utils/graphemePrefix.ts";
+import {
+  graphemePrefix,
+  graphemeSegmenter,
+  isAsciiGraphemeBoundary,
+} from "../utils/graphemePrefix.ts";
 
 import {
   CommandId,
@@ -199,6 +203,7 @@ const THREAD_RESULT_MAX_BYTES = 30_000;
 function promptTitle(prompt: string): string {
   const line = firstLineTitle(prompt) ?? "";
   if (line.length <= 80) return line;
+  if (isAsciiGraphemeBoundary(line, 80)) return line.slice(0, 80);
   // Cut between grapheme clusters so a flag or joined emoji is never left half drawn.
   let title = "";
   for (const { segment } of graphemeSegmenter().segment(line)) {
@@ -1001,14 +1006,10 @@ function threadTitle(input: {
   readonly title: string | undefined;
   readonly index: number;
 }): string {
-  const detail =
-    firstLineTitle(input.title) ||
-    input.prompt
-      ?.trim()
-      .split(/[\r\n\u2028\u2029]/, 1)[0]
-      ?.trim();
+  const detail = firstLineTitle(input.title) ?? firstLineTitle(input.prompt);
   if (!detail) return placeholderThreadTitle(input.parentTitle, input.index);
   if (detail.length <= 80) return detail;
+  if (isAsciiGraphemeBoundary(detail, 77)) return `${detail.slice(0, 77)}...`;
   const kept: string[] = [];
   let length = 0;
   let next = "";

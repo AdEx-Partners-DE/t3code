@@ -3345,7 +3345,8 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
               threads: [
                 {
                   ...request.threads[0]!,
-                  prompt: "Review the auth flow\n\nPay special attention to token renewal.",
+                  prompt:
+                    " \r\n \t Review the auth flow  \u2028Pay special attention to token renewal.",
                 },
               ],
               clientRequestId: "first-line-title-prompt",
@@ -3359,17 +3360,26 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
               threads: [
                 {
                   ...request.threads[0]!,
-                  title: "Auth review\nIgnore this",
+                  title: "\u2029  Auth review \r\nIgnore this",
                   prompt: "Review the auth flow",
                 },
+                { ...request.threads[0]!, title: "a".repeat(80) },
+                { ...request.threads[0]!, title: `${"a".repeat(77)} tail` },
+                { ...request.threads[0]!, title: `${"a".repeat(76)}ပါ tail` },
               ],
               clientRequestId: "first-line-title-explicit",
             });
-            assert.equal(
-              (yield* orchestrator.getThreadProjection(multilineTitle.threads[0]!.threadId)).thread
-                .title,
-              "Auth review",
+            const titles = yield* Effect.forEach(multilineTitle.threads, ({ threadId }) =>
+              orchestrator
+                .getThreadProjection(threadId)
+                .pipe(Effect.map(({ thread }) => thread.title)),
             );
+            assert.deepEqual(titles, [
+              "Auth review",
+              "a".repeat(80),
+              `${"a".repeat(77)}...`,
+              `${"a".repeat(76)}...`,
+            ]);
           }
 
           yield* settings.updateSettings({
@@ -4170,14 +4180,17 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
             ),
           ),
         );
-        yield* mcp.scheduleTask(client, {
-          projectId,
-          prompt: "  \n  Check the build every morning\nThen report",
-          schedule,
-        });
+        for (const prompt of [
+          "  \n  Check the build every morning\nThen report",
+          `${"a".repeat(80)} more`,
+          `${"a".repeat(79)}e\u0301 more`,
+          `${"a".repeat(79)}ပါ more`,
+        ]) {
+          yield* mcp.scheduleTask(client, { projectId, prompt, schedule });
+        }
         assert.deepEqual(
           (yield* Ref.get(inputs)).map((input) => input.title),
-          ["Check the build every morning"],
+          ["Check the build every morning", "a".repeat(80), "a".repeat(79), `${"a".repeat(79)}ပ`],
         );
       }),
     );

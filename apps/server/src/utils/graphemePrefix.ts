@@ -5,17 +5,20 @@ export function graphemeSegmenter(): Intl.Segmenter {
   return (segmenter ??= new Intl.Segmenter(undefined, { granularity: "grapheme" }));
 }
 
+// Adjacent ASCII units break except for CRLF. Non-ASCII needs the full cluster rules.
+export function isAsciiGraphemeBoundary(text: string, limit: number): boolean {
+  return (
+    text.charCodeAt(limit - 1) < 128 &&
+    text.charCodeAt(limit) < 128 &&
+    !(text[limit - 1] === "\r" && text[limit] === "\n")
+  );
+}
+
 export function graphemePrefix(text: string, limit: number): string {
   if (limit <= 0) return "";
   if (text.length <= limit) return text;
 
-  // Adjacent ASCII units break except for CRLF. Non-ASCII needs the full cluster rules.
-  if (
-    Number.isInteger(limit) &&
-    text.charCodeAt(limit - 1) < 128 &&
-    text.charCodeAt(limit) < 128 &&
-    !(text[limit - 1] === "\r" && text[limit] === "\n")
-  ) {
+  if (Number.isInteger(limit) && isAsciiGraphemeBoundary(text, limit)) {
     return text.slice(0, limit);
   }
 
