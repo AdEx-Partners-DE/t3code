@@ -58,10 +58,15 @@ class ReviewDiffCodeLayoutTest {
   private fun assertInkFits(layout: android.text.StaticLayout, width: Int, fixture: String) {
     val bitmap = Bitmap.createBitmap(width + 40, layout.height, Bitmap.Config.ARGB_8888)
     layout.draw(Canvas(bitmap))
-    for (x in width + 1 until bitmap.width) {
-      for (y in 0 until bitmap.height) {
-        assertEquals("$fixture ink outside width $width", 0, Color.alpha(bitmap.getPixel(x, y)))
-      }
+    val start = width + 1
+    val columns = bitmap.width - start
+    val pixels = IntArray(columns * bitmap.height)
+    bitmap.getPixels(pixels, 0, columns, start, 0, columns, bitmap.height)
+    val overflow = pixels.indexOfFirst { Color.alpha(it) != 0 }
+    if (overflow >= 0) {
+      val x = start + overflow % columns
+      val y = overflow / columns
+      throw AssertionError("$fixture ink at ($x, $y) outside width $width")
     }
     bitmap.recycle()
   }
