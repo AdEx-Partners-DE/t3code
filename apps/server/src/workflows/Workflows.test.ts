@@ -4136,20 +4136,73 @@ it.effect("a watcher refreshes progress only for runs that change", () =>
 
 it.effect("one run moving sends a watcher an update about that run, not the whole list", () =>
   Effect.gen(function* () {
-    const { boot } = yield* harness();
+    const exposed = exposedStore();
+    const { boot } = yield* harness(exposed.layer);
     yield* boot(
       Effect.gen(function* () {
         const workflows = yield* Workflows.Workflows;
-        // Half the other runs wait at a gate, half wait on a question to a person.
-        const park = (from: number, to: number) =>
-          Effect.forEach(
-            Array.from({ length: to - from }, (_, i) => from + i),
-            (i) =>
-              i % 2 === 0
-                ? workflows.start("gate", { gate: "south" }, { idempotencyKey: `visit/${i}` })
-                : workflows.start("sorter", { tags: [] }, { idempotencyKey: `asked/${i}` }),
-            { discard: true },
+        const store = yield* exposed.store;
+        const first = yield* workflows.start(
+          "gate",
+          { gate: "south" },
+          { idempotencyKey: "visit/0" },
+        );
+        const second = yield* workflows.start(
+          "sorter",
+          { tags: [] },
+          { idempotencyKey: "asked/1" },
+        );
+        yield* workflows.waitFor(first.runId, status("waiting"));
+        yield* workflows.waitFor(second.runId, status("waiting"));
+        const gateWait = yield* store.waitAt({ runId: first.runId, wait: "through" });
+        const question = yield* store.waitAt({ runId: second.runId, wait: "sort" });
+        if (gateWait === undefined || question === undefined)
+          throw new Error("Missing background wait");
+
+        // Populate the store with both kinds of waiting run. Only the measured runs need
+        // a running engine to signal the gate or answer the question.
+        const park = Effect.fnUntraced(function* (from: number, to: number) {
+          for (let i = from; i < to; i++) {
+            const runId = `other-${i}`;
+            const atGate = i % 2 === 0;
+            const workflow = atGate ? "gate" : "sorter";
+            const example = atGate ? gateWait : question;
+            yield* store.runStarted({
+              runId,
+              workflow,
+              version: 1,
+              engineTag: `${workflow}@1`,
+              idempotencyKey: runId,
+              input: atGate ? { gate: "south" } : { tags: [] },
+            });
+            yield* store.waitOpened({
+              runId,
+              workflow,
+              name: example.name,
+              key: atGate ? "south" : undefined,
+              token: runId,
+              schemaJson: example.schema_json,
+              requestJson: example.request_json,
+              watchJson: null,
+              deadline: null,
+            });
+            yield* store.runStatus(runId, "waiting", example.name);
+          }
+          const parked = Option.getOrThrow(
+            yield* Workflows.wholeLists(workflows.watch).pipe(Stream.runHead),
           );
+          const waiting = parked.runs.filter((run) => run.status === "waiting");
+          assert.lengthOf(waiting, to);
+          assert.lengthOf(
+            waiting.filter((run) => run.workflow === "gate"),
+            to / 2,
+          );
+          assert.lengthOf(
+            waiting.filter((run) => run.workflow === "sorter"),
+            to / 2,
+          );
+          assert.lengthOf(parked.questions, to / 2);
+        });
         // The size of the first update a watcher gets after `mover` ends, let through a gate or
         // by its question being answered.
         const updateWhen = Effect.fnUntraced(function* (mover: string, by: "signal" | "answer") {
@@ -4162,9 +4215,10 @@ it.effect("one run moving sends a watcher an update about that run, not the whol
           const update = yield* workflows.watch.pipe(
             Stream.tap(() => Deferred.succeed(subscribed, undefined)),
             Stream.drop(1),
-            Stream.map((sent) => JSON.stringify(sent)),
-            Stream.filter((text) => text.includes(runId) && text.includes('"completed"')),
-            Stream.map((text) => text.length),
+            Stream.filter((sent) =>
+              sent.runs.some((run) => run.runId === runId && run.status === "completed"),
+            ),
+            Stream.map((sent) => JSON.stringify(sent).length),
             Stream.runHead,
             Effect.forkScoped,
           );
@@ -4175,20 +4229,17 @@ it.effect("one run moving sends a watcher an update about that run, not the whol
           return Option.getOrThrow(yield* Fiber.join(update));
         });
 
-        yield* park(0, 10);
-        const fewOthers = [
-          yield* updateWhen("north-1", "signal"),
-          yield* updateWhen("asked-1", "answer"),
-        ];
-        yield* park(10, 300);
-        const manyOthers = [
-          yield* updateWhen("north-2", "signal"),
-          yield* updateWhen("asked-2", "answer"),
-        ];
-        for (const [index, few] of fewOthers.entries()) {
-          const many = manyOthers[index] ?? 0;
+        const compare = (few: number, many: number) => {
+          assert.isAbove(few, 0);
+          assert.isAbove(many, 0);
           assert.isBelow(many, few * 2, `${few} bytes beside 10 runs, ${many} beside 300`);
-        }
+        };
+        yield* park(2, 10);
+        const signal = yield* updateWhen("north-1", "signal");
+        const answer = yield* updateWhen("asked-1", "answer");
+        yield* park(10, 300);
+        compare(signal, yield* updateWhen("north-2", "signal"));
+        compare(answer, yield* updateWhen("asked-2", "answer"));
       }).pipe(Effect.scoped),
     );
   }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),

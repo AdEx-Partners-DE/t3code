@@ -274,7 +274,7 @@ describe("resolveInitialServerAuthGateState", () => {
     },
   );
 
-  it.each([false])("keeps rejected replacement pairing open when cached=%s", async (cached) => {
+  it("keeps pairing open after a rejected replacement and preserves the previous session", async () => {
     const existingSession = {
       ...authenticatedSession(LOOPBACK_AUTH),
       scopes: ["orchestration:read"] as const,
@@ -301,9 +301,6 @@ describe("resolveInitialServerAuthGateState", () => {
       takePairingTokenFromUrl,
     } = await import("./environments/primary");
     const { fetchSessionState } = await import("./environments/primary/auth");
-    if (cached) {
-      await resolveInitialServerAuthGateState();
-    }
     testWindow.location = new URL("http://localhost/pair#token=invalid-replacement");
     const history = createBrowserHistory({
       window: {
@@ -331,7 +328,12 @@ describe("resolveInitialServerAuthGateState", () => {
       await expect(gateLoads[0]).resolves.toEqual(requiresAuth);
       const rejected = expect(submitServerAuthCredential(token!)).rejects.toMatchObject({
         _tag: "PrimaryEnvironmentPairingCredentialRejectedError",
-        message: "Invalid pairing token. Check the token and try again.",
+        providedLength: "invalid-replacement".length,
+        cause: {
+          _tag: "EnvironmentAuthInvalidError",
+          reason: "invalid_credential",
+          traceId: "trace-invalid-replacement",
+        },
       });
       await exchangeStarted.promise;
       await expect(resolveInitialServerAuthGateState()).resolves.toEqual(requiresAuth);
