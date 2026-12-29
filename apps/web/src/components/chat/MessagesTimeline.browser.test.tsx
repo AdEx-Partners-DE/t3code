@@ -1523,7 +1523,10 @@ describe("MessagesTimeline citations", () => {
     viewport.addEventListener("wheel", record);
     using _listener = { [Symbol.dispose]: () => viewport.removeEventListener("wheel", record) };
 
-    await userEvent.wheel(screen.button(/^Jump to message/), { delta: { x: 180, y: -100 } });
+    // Hover changes the minimap label. Keep the locator live until the wheel event.
+    await userEvent.wheel(screen.getByRole("button", { name: /^Jump to message/ }), {
+      delta: { x: 180, y: -100 },
+    });
 
     await vi.waitFor(() => expect(viewport.scrollTop).toBeLessThan(start));
     expect(
