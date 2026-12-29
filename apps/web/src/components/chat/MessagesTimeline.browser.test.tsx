@@ -1517,6 +1517,8 @@ describe("MessagesTimeline citations", () => {
     );
     const viewport = screen.container.querySelector<HTMLElement>(".messages-timeline-scroll")!;
     await vi.waitFor(() => expect(viewport.scrollTop).toBeGreaterThan(0));
+    const scrollToEnd = screen.getByRole("button", { name: "Scroll to end" });
+    await expect.element(scrollToEnd).not.toBeInTheDocument();
     const start = viewport.scrollTop;
     const reached: WheelEvent[] = [];
     const record = (event: WheelEvent) => reached.push(event);
@@ -1537,7 +1539,7 @@ describe("MessagesTimeline citations", () => {
         event.defaultPrevented,
       ]),
     ).toEqual([[true, true, false]]);
-    await expect.element(screen.getByRole("button", { name: "Scroll to end" })).toBeVisible();
+    await expect.element(scrollToEnd).toBeVisible();
   });
 
   it("shows Scroll to end when opening a remembered scrolled-up thread", async () => {
