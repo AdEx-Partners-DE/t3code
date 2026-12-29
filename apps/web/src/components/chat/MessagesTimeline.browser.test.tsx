@@ -1517,13 +1517,18 @@ describe("MessagesTimeline citations", () => {
     );
     const viewport = screen.container.querySelector<HTMLElement>(".messages-timeline-scroll")!;
     await vi.waitFor(() => expect(viewport.scrollTop).toBeGreaterThan(0));
+    const scrollToEnd = screen.getByRole("button", { name: "Scroll to end" });
+    await expect.element(scrollToEnd).not.toBeInTheDocument();
     const start = viewport.scrollTop;
     const reached: WheelEvent[] = [];
     const record = (event: WheelEvent) => reached.push(event);
     viewport.addEventListener("wheel", record);
     using _listener = { [Symbol.dispose]: () => viewport.removeEventListener("wheel", record) };
 
-    await userEvent.wheel(screen.button(/^Jump to message/), { delta: { x: 180, y: -100 } });
+    // Hover changes the minimap label. Keep the locator live until the wheel event.
+    await userEvent.wheel(screen.getByRole("button", { name: /^Jump to message/ }), {
+      delta: { x: 180, y: -100 },
+    });
 
     await vi.waitFor(() => expect(viewport.scrollTop).toBeLessThan(start));
     expect(
@@ -1534,7 +1539,7 @@ describe("MessagesTimeline citations", () => {
         event.defaultPrevented,
       ]),
     ).toEqual([[true, true, false]]);
-    await expect.element(screen.getByRole("button", { name: "Scroll to end" })).toBeVisible();
+    await expect.element(scrollToEnd).toBeVisible();
   });
 
   it("shows Scroll to end when opening a remembered scrolled-up thread", async () => {
